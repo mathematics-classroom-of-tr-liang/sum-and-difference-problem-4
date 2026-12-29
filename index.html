@@ -1,0 +1,2698 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>和差問題(四)</title>
+
+  <!-- Tailwind CSS CDN（單一檔案無須建置，可直接部署於 GitHub Pages） -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- 清晰易讀字體（繁體中文 Noto Sans TC + Inter） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet" />
+
+  <style>
+    :root {
+      /* 由 visualViewport 動態同步，確保平板橫直向皆不被瀏覽器工具列遮擋 */
+      --app-dvh: 100dvh;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: var(--app-dvh);
+      max-height: var(--app-dvh);
+      overflow: hidden;
+      font-family: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+      background-color: #f1f5f9;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* 底部安全區域適配（iPad / 平板 Safari 底部防遮擋） */
+    .pb-safe {
+      padding-bottom: max(0.6rem, env(safe-area-inset-bottom));
+    }
+
+    /* 特教無障礙觸控熱區最小 44x44px */
+    .tap-target {
+      min-width: 44px;
+      min-height: 44px;
+    }
+
+    /* 防止觸控拖拉滑桿或補塊時觸發平板頁面捲動 */
+    .touch-none-el {
+      touch-action: none;
+    }
+
+    /* 允許容器順暢滾動（支援滑鼠滾輪與平板觸控滑動） */
+    .smooth-scroll {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior: contain;
+    }
+
+    /* 鷹架視覺光暈提示動畫 */
+    @keyframes hintPulse {
+      0%, 100% {
+        box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.85), 0 0 0 4px rgba(245, 158, 11, 0.45);
+      }
+      50% {
+        box-shadow: 0 0 0 8px rgba(245, 158, 11, 0.2), 0 0 22px 6px rgba(245, 158, 11, 0.75);
+      }
+    }
+    .hint-glow {
+      animation: hintPulse 1.3s ease-in-out infinite !important;
+      position: relative;
+      z-index: 25;
+    }
+
+    /* 固定差／補塊斜紋視覺，強化「相差那一段」的空間心像 */
+    .locked-diff-pattern {
+      background-image: repeating-linear-gradient(
+        -45deg,
+        rgba(255, 255, 255, 0.18),
+        rgba(255, 255, 255, 0.18) 7px,
+        transparent 7px,
+        transparent 14px
+      );
+    }
+
+    /* 補塊貼入或剪開後的彈跳回饋動畫 */
+    @keyframes snapIn {
+      0% { transform: scale(0.88); opacity: 0.45; }
+      65% { transform: scale(1.03); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .snap-anim {
+      animation: snapIn 0.35s ease-out;
+    }
+
+    /* 拖曳補塊懸停於缺口上方的視覺提示 */
+    .gap-drag-hover {
+      background-color: #fef3c7 !important;
+      border-color: #d97706 !important;
+      transform: scale(1.03);
+    }
+
+    /* 長方形沿對角線分離動畫過渡 */
+    .rect-half-group {
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.45s ease;
+    }
+
+    /* 標準直式分數元件（符合特教直式呈現規範） */
+    .math-frac {
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      vertical-align: middle;
+      line-height: 1.05;
+      margin: 0 0.2em;
+    }
+    .math-frac .num {
+      border-bottom: 2px solid currentColor;
+      padding: 0 0.25em 0.08em;
+    }
+    .math-frac .den {
+      padding: 0.08em 0.25em 0;
+    }
+
+    /* 柔和細緻捲動條 */
+    ::-webkit-scrollbar {
+      width: 7px;
+      height: 7px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="flex flex-col">
+
+  <!-- ===================================================================== -->
+  <!-- 受試者登入 / 訪客模式雙軌覆蓋層                                          -->
+  <!-- ===================================================================== -->
+  <div id="login-overlay" class="fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl border-2 border-slate-200 p-6 sm:p-7 flex flex-col gap-5">
+      <div class="text-center flex flex-col items-center gap-2">
+        <div class="w-16 h-16 rounded-2xl bg-indigo-100 border-2 border-indigo-400 flex items-center justify-center text-3xl shadow-sm">
+          📐
+        </div>
+        <h1 class="text-2xl sm:text-3xl font-black text-slate-900 tracking-tight">和差探索站・周長篇</h1>
+        <p class="text-sm font-bold text-slate-600">國小六年級數學・長方形周長與長寬和差教材</p>
+      </div>
+
+      <!-- 正式研究模式（需輸入學生代碼） -->
+      <div class="bg-blue-50/80 rounded-2xl border-2 border-blue-200 p-4 flex flex-col gap-3">
+        <label for="input-student-id" class="text-sm font-black text-blue-900 flex items-center gap-1.5">
+          <span>🪪</span><span>正式練習模式（請輸入學生代碼）</span>
+        </label>
+        <input
+          id="input-student-id"
+          type="text"
+          autocomplete="off"
+          placeholder="例如：S01 或 601-05"
+          class="w-full px-4 py-3 rounded-xl border-2 border-blue-300 focus:border-blue-600 focus:outline-none text-lg font-extrabold text-slate-900 bg-white"
+        />
+        <p id="login-error-msg" class="hidden text-xs font-extrabold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-1.5">
+          請先輸入學生代碼，或點選下方「訪客模式」開始練習喔！
+        </p>
+        <button
+          id="btn-start-formal"
+          type="button"
+          class="tap-target w-full py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white font-black text-base sm:text-lg shadow-md transition"
+        >
+          🚀 確認代碼並開始探索
+        </button>
+      </div>
+
+      <div class="flex items-center gap-3">
+        <div class="h-px flex-1 bg-slate-200"></div>
+        <span class="text-xs font-extrabold text-slate-400">或</span>
+        <div class="h-px flex-1 bg-slate-200"></div>
+      </div>
+
+      <!-- 訪客模式（不紀錄歷程亦不上傳） -->
+      <button
+        id="btn-start-guest"
+        type="button"
+        class="tap-target w-full py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-800 border-2 border-slate-300 font-extrabold text-sm sm:text-base transition flex items-center justify-center gap-2"
+      >
+        <span>👀</span><span>訪客模式（不輸入編號・不記錄歷程）</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 頂部導覽與功能列（模式切換 + 提示 / 撤銷 / 重置 + 教師隱藏入口）           -->
+  <!-- ===================================================================== -->
+  <header class="shrink-0 bg-white border-b-2 border-slate-200 shadow-sm px-2.5 sm:px-4 py-2 flex flex-wrap items-center justify-between gap-2 z-30">
+    <!-- 左上角標題（2.5 秒內連點 5 次開啟教師隱藏備援面板） -->
+    <button
+      id="teacher-secret-trigger"
+      type="button"
+      class="flex items-center gap-2 px-2 py-1 rounded-xl hover:bg-slate-100 transition text-left"
+      title="和差探索站（長方形周長）"
+    >
+      <span class="text-xl sm:text-2xl">📐</span>
+      <div class="leading-tight">
+        <div class="text-sm sm:text-base font-black text-slate-900">和差探索站・周長與長寬</div>
+        <div id="header-user-badge" class="text-[11px] font-bold text-slate-500">尚未登入</div>
+      </div>
+    </button>
+
+    <!-- 三階段練習模式切換（課本引導 → 隨機生活周長 → 大數周長挑戰） -->
+    <nav class="flex items-center gap-1 sm:gap-1.5 overflow-x-auto max-w-full py-0.5" aria-label="學習模式切換">
+      <button data-stage="1" class="stage-tab tap-target px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition whitespace-nowrap">
+        🥢 1 課本引導題
+      </button>
+      <button data-stage="2" class="stage-tab tap-target px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition whitespace-nowrap">
+        🎲 2 隨機生活周長
+      </button>
+      <button data-stage="3" class="stage-tab tap-target px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition whitespace-nowrap">
+        🏆 3 大數周長挑戰
+      </button>
+    </nav>
+
+    <!-- 右側核心功能按鈕（提示 / 撤銷 / 重置） -->
+    <div class="flex items-center gap-1.5">
+      <button
+        id="btn-hint"
+        type="button"
+        class="tap-target px-3 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 active:scale-95 text-amber-900 border-2 border-amber-400 font-black text-xs sm:text-sm transition flex items-center gap-1"
+      >
+        <span>✨</span><span>提示</span>
+      </button>
+      <button
+        id="btn-undo"
+        type="button"
+        class="tap-target px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 disabled:opacity-40 text-slate-800 border-2 border-slate-300 font-extrabold text-xs sm:text-sm transition flex items-center gap-1"
+      >
+        <span>↩️</span><span class="hidden sm:inline">撤銷</span>
+      </button>
+      <button
+        id="btn-reset"
+        type="button"
+        class="tap-target px-2.5 sm:px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 border-2 border-slate-300 font-extrabold text-xs sm:text-sm transition flex items-center gap-1"
+      >
+        <span>🔄</span><span class="hidden sm:inline">重置</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- 中央主工作區（桌機／平板橫向左右雙欄獨立捲動；直向整區順暢上下捲動）        -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 min-h-0 flex flex-col lg:flex-row gap-2.5 p-2.5 sm:p-3 overflow-y-auto lg:overflow-hidden smooth-scroll">
+
+    <!-- 左側欄：題目情境 + 非阻斷預測 + 獨立色彩數量卡 + 解題步驟表 + 自我解釋 -->
+    <section class="w-full lg:w-[37%] xl:w-[35%] lg:h-full lg:overflow-y-auto smooth-scroll flex flex-col gap-2.5 shrink-0 pr-0.5">
+
+      <!-- 題目情境卡片 -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-3 sm:p-3.5 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span id="trial-badge" class="px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-800 font-black text-xs">
+            第 1 / 4 題
+          </span>
+          <div class="flex items-center gap-1.5">
+            <button id="btn-prev-trial" type="button" class="tap-target px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 disabled:opacity-40 border border-slate-300 font-extrabold text-xs text-slate-700">
+              ◀ 上一題
+            </button>
+            <button id="btn-next-trial" type="button" class="tap-target px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 font-extrabold text-xs text-slate-700">
+              下一題 ▶
+            </button>
+          </div>
+        </div>
+        <div id="problem-prompt" class="text-sm sm:text-base font-bold text-slate-800 leading-relaxed">
+          題目載入中…
+        </div>
+      </div>
+
+      <!-- 非阻斷式選填預測區（不回答也可直接操作教具） -->
+      <div id="prediction-card" class="bg-amber-50/85 rounded-2xl border-2 border-amber-200 p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span class="text-xs font-black text-amber-900">🔮 先猜猜看（選填，不選也能直接操作）</span>
+          <span id="pred-chosen-tag" class="hidden text-[11px] font-black text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full">✓ 已記下預測</span>
+        </div>
+        <p id="prediction-question" class="text-xs sm:text-sm font-bold text-slate-800"></p>
+        <div id="prediction-options" class="flex flex-wrap gap-1.5"></div>
+      </div>
+
+      <!-- 同步數量表徵卡片（採獨立色彩卡片，絕不直接呈現加減乘除與等號算式） -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-2.5 sm:p-3 flex flex-col gap-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-black text-slate-600">📊 同步數量觀察</span>
+          <span class="text-[11px] font-bold text-slate-500">周長、差距與長寬對照</span>
+        </div>
+        <div id="sync-cards-container" class="grid grid-cols-4 gap-1.5 text-center"></div>
+      </div>
+
+      <!-- 解題步驟觀察紀錄表 -->
+      <div class="bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-2.5 sm:p-3 flex flex-col gap-2">
+        <div class="flex items-center justify-between gap-2">
+          <span id="obs-table-title" class="text-xs sm:text-sm font-black text-slate-800">📋 解題步驟紀錄</span>
+        </div>
+        <div class="overflow-x-auto rounded-xl border border-slate-200">
+          <table class="w-full text-center border-collapse text-xs sm:text-sm">
+            <thead id="obs-table-head" class="bg-slate-100 text-slate-700 font-black"></thead>
+            <tbody id="obs-table-body" class="divide-y divide-slate-200 font-extrabold text-slate-800"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 自我解釋引導條 -->
+      <div class="bg-indigo-50 rounded-2xl border-2 border-indigo-200 p-2.5 sm:p-3 flex items-start gap-2">
+        <span class="text-lg shrink-0">💬</span>
+        <p id="self-explain-text" class="text-xs sm:text-sm font-bold text-indigo-950 leading-snug"></p>
+      </div>
+    </section>
+
+    <!-- 右側欄：回饋橫幅 + 動態互動操作區（支援滑鼠滾輪與觸控捲動，絕不裁切） -->
+    <section class="flex-1 min-w-0 lg:h-full lg:overflow-y-auto smooth-scroll flex flex-col gap-2.5">
+      <!-- 即時提示／回饋橫幅 -->
+      <div id="feedback-banner" class="hidden shrink-0 rounded-2xl border-2 px-3.5 py-2.5 text-sm font-extrabold flex items-center justify-between gap-2 shadow-sm">
+        <span id="feedback-banner-text"></span>
+        <button id="btn-close-banner" type="button" class="px-2 py-0.5 rounded-lg bg-white/70 hover:bg-white text-xs font-black shrink-0">✕</button>
+      </div>
+
+      <!-- 動態操作舞台 -->
+      <div id="interactive-stage-panel" class="flex-1 bg-white rounded-2xl border-2 border-slate-200 shadow-sm p-3 sm:p-4 flex flex-col gap-3">
+        <!-- 由 JS 渲染 -->
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- 底部教具列與檢核按鈕（含平板安全區適配）                                  -->
+  <!-- ===================================================================== -->
+  <footer class="shrink-0 bg-white border-t-2 border-slate-200 shadow-[0_-4px_12px_rgba(15,23,42,0.06)] px-2.5 sm:px-4 pt-2 pb-safe z-30">
+    <div id="bottom-dock" class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <!-- 由 JS 渲染補塊教具、鍵盤入口與檢核按鈕 -->
+    </div>
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- 拖曳「補上差額」方塊用的浮動幽靈元件（選擇「補齊求長」策略時啟用）          -->
+  <!-- ===================================================================== -->
+  <div id="drag-ghost-patch" class="hidden fixed pointer-events-none z-50 -translate-x-1/2 -translate-y-1/2 px-4 py-2.5 rounded-2xl bg-emerald-600/95 locked-diff-pattern text-white shadow-2xl border-2 border-white flex items-center justify-center gap-1.5 font-black text-sm whitespace-nowrap">
+    <span>🧩</span><span id="drag-ghost-patch-label">補上差額</span>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 答對高對比討論彈窗（回顧完整長方形＋長寬和差心像 + 回到操作 / 下一題）      -->
+  <!-- ===================================================================== -->
+  <div id="success-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-3xl border-4 border-emerald-500 shadow-2xl p-5 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-center gap-3">
+        <div class="w-14 h-14 rounded-2xl bg-emerald-100 border-2 border-emerald-400 flex items-center justify-center text-3xl shrink-0">
+          🎉
+        </div>
+        <div>
+          <h2 class="text-xl sm:text-2xl font-black text-emerald-800">太棒了！長與寬都推算出來了！</h2>
+          <p id="modal-praise" class="text-sm font-bold text-slate-700 mt-0.5"></p>
+        </div>
+      </div>
+
+      <!-- 完整長方形與線段對照回顧圖（不含算式，引導學生口語說出解題策略） -->
+      <div class="bg-slate-50 rounded-2xl border-2 border-slate-200 p-3.5 flex flex-col gap-2.5">
+        <div id="modal-summary-text" class="text-center text-sm sm:text-base font-black text-emerald-800"></div>
+
+        <!-- 迷你長方形四邊驗算視覺 -->
+        <div class="flex items-center justify-center py-1">
+          <div class="relative w-56 h-24 rounded-xl border-4 flex items-center justify-center bg-white shadow-inner" style="border-top-color:#9333ea; border-bottom-color:#9333ea; border-left-color:#2563eb; border-right-color:#2563eb;">
+            <span id="modal-rect-top" class="absolute -top-3.5 px-2 py-0.5 rounded-full bg-purple-600 text-white text-[11px] font-black tabular-nums"></span>
+            <span id="modal-rect-bot" class="absolute -bottom-3.5 px-2 py-0.5 rounded-full bg-purple-600 text-white text-[11px] font-black tabular-nums"></span>
+            <span id="modal-rect-left" class="absolute -left-10 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-black tabular-nums"></span>
+            <span id="modal-rect-right" class="absolute -right-10 px-2 py-0.5 rounded-full bg-blue-600 text-white text-[11px] font-black tabular-nums"></span>
+            <div class="text-center leading-tight">
+              <div class="text-[11px] font-bold text-slate-500">兩組（1長＋1寬）</div>
+              <div id="modal-rect-center" class="text-sm font-black text-indigo-800 tabular-nums"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 上下對齊線段回顧 -->
+        <div class="flex flex-col gap-1.5 mt-1">
+          <div class="flex items-center gap-2">
+            <span class="w-12 text-right text-xs font-black text-blue-800 shrink-0">寬</span>
+            <div class="flex-1 h-8 bg-slate-200/70 rounded-lg overflow-hidden flex items-center">
+              <div id="modal-bar-width" class="h-full bg-blue-600 text-white text-xs font-black flex items-center justify-center tabular-nums"></div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="w-12 text-right text-xs font-black text-purple-800 shrink-0">長</span>
+            <div class="flex-1 h-8 bg-slate-200/70 rounded-lg overflow-hidden flex items-center">
+              <div id="modal-bar-len-base" class="h-full bg-purple-600 text-white text-xs font-black flex items-center justify-center tabular-nums"></div>
+              <div id="modal-bar-len-diff" class="h-full bg-emerald-500 locked-diff-pattern text-white text-xs font-black flex items-center justify-center tabular-nums" style="border-left: 2px solid #94a3b8;"></div>
+            </div>
+          </div>
+        </div>
+
+        <div id="modal-extra-note" class="text-center text-xs font-black text-indigo-800 bg-indigo-50 border border-indigo-200 rounded-xl py-1.5 px-2"></div>
+
+        <div class="bg-indigo-50 rounded-xl border border-indigo-200 px-3 py-2 text-xs sm:text-sm font-bold text-indigo-950 flex items-start gap-2">
+          <span>🗣️</span>
+          <span id="modal-reflection"></span>
+        </div>
+      </div>
+
+      <!-- 同時提供「回到操作討論」與「下一題」 -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button
+          id="btn-modal-back"
+          type="button"
+          class="tap-target py-3 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-800 border-2 border-slate-300 font-black text-sm sm:text-base transition"
+        >
+          🔍 回到操作（換另一策略試試）
+        </button>
+        <button
+          id="btn-modal-next"
+          type="button"
+          class="tap-target py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-sm sm:text-base shadow-md transition"
+        >
+          🚀 下一題
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 觸控數字鍵盤彈窗（供半周長 / 調整後兩段和 / 長 / 寬共用）                  -->
+  <!-- ===================================================================== -->
+  <div id="keypad-modal" class="hidden fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-xs bg-white rounded-3xl border-2 border-indigo-300 shadow-2xl p-4 flex flex-col gap-3">
+      <div class="flex items-center justify-between gap-2">
+        <span id="keypad-target-label" class="text-sm font-black text-indigo-900 truncate">🔢 數字鍵盤</span>
+        <button id="btn-keypad-close" type="button" class="tap-target w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-600 shrink-0">✕</button>
+      </div>
+      <div id="keypad-display" class="w-full py-3 px-4 rounded-2xl bg-slate-100 border-2 border-slate-300 text-right text-3xl font-black text-slate-900 tabular-nums tracking-wider">
+        0
+      </div>
+      <div class="grid grid-cols-3 gap-2">
+        <button data-key="7" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">7</button>
+        <button data-key="8" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">8</button>
+        <button data-key="9" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">9</button>
+        <button data-key="4" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">4</button>
+        <button data-key="5" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">5</button>
+        <button data-key="6" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">6</button>
+        <button data-key="1" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">1</button>
+        <button data-key="2" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">2</button>
+        <button data-key="3" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">3</button>
+        <button data-key="clear" class="kp-btn tap-target py-3 rounded-2xl bg-rose-100 hover:bg-rose-200 active:scale-95 text-sm font-black text-rose-800 border border-rose-300">清除</button>
+        <button data-key="0" class="kp-btn tap-target py-3 rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-95 text-xl font-black text-slate-900 border border-slate-300">0</button>
+        <button data-key="back" class="kp-btn tap-target py-3 rounded-2xl bg-amber-100 hover:bg-amber-200 active:scale-95 text-lg font-black text-amber-900 border border-amber-300">⌫</button>
+      </div>
+      <button id="btn-keypad-confirm" type="button" class="tap-target w-full py-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-base shadow-md transition">
+        ✔️ 確認輸入
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 教師端隱藏研究紀錄備援面板（連點左上角標題 5 次開啟）                      -->
+  <!-- ===================================================================== -->
+  <div id="teacher-panel-modal" class="hidden fixed inset-0 z-50 bg-slate-900/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+    <div class="w-full max-w-lg bg-white rounded-3xl border-2 border-slate-300 shadow-2xl p-5 sm:p-6 flex flex-col gap-4">
+      <div class="flex items-center justify-between border-b border-slate-200 pb-3">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-slate-900">🛠️ 教師端研究數據備援面板</h2>
+          <p class="text-xs font-bold text-slate-500">和差問題（長方形周長與長寬）・毫秒級 Log RT 與 GAS 同步</p>
+        </div>
+        <button id="btn-close-teacher-panel" type="button" class="tap-target w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 font-black text-slate-700">✕</button>
+      </div>
+
+      <!-- 狀態摘要卡片 -->
+      <div class="grid grid-cols-3 gap-2.5 text-center">
+        <div class="rounded-2xl bg-blue-50 border border-blue-200 p-2.5">
+          <div class="text-[11px] font-bold text-blue-700">目前模式 / 代碼</div>
+          <div id="tp-student-status" class="text-sm font-black text-blue-950 truncate mt-0.5">-</div>
+        </div>
+        <div class="rounded-2xl bg-slate-50 border border-slate-200 p-2.5">
+          <div class="text-[11px] font-bold text-slate-600">本機已存筆數</div>
+          <div id="tp-total-records" class="text-xl font-black text-slate-900 tabular-nums">0</div>
+        </div>
+        <div class="rounded-2xl bg-amber-50 border border-amber-200 p-2.5">
+          <div class="text-[11px] font-bold text-amber-800">待同步筆數</div>
+          <div id="tp-unsynced-records" class="text-xl font-black text-amber-900 tabular-nums">0</div>
+        </div>
+      </div>
+
+      <div id="tp-gas-status" class="text-xs font-bold rounded-xl px-3 py-2 bg-slate-100 text-slate-700"></div>
+      <div id="tp-action-msg" class="hidden text-xs font-extrabold rounded-xl px-3 py-2 bg-emerald-50 border border-emerald-200 text-emerald-800"></div>
+
+      <!-- 操作按鈕群 -->
+      <div class="flex flex-col gap-2">
+        <button id="btn-tp-sync" type="button" class="tap-target w-full py-2.5 px-4 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-sm shadow transition">
+          ☁️ 手動補傳未同步紀錄至試算表
+        </button>
+        <button id="btn-tp-export" type="button" class="tap-target w-full py-2.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-sm shadow transition">
+          📥 一鍵匯出 CSV（UTF-8 BOM・Excel 不亂碼）
+        </button>
+        <button id="btn-tp-switch-user" type="button" class="tap-target w-full py-2.5 px-4 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 font-black text-sm transition">
+          🪪 切換學生代碼 / 訪客模式
+        </button>
+
+        <!-- 二次確認清除本機紀錄（絕不使用 confirm()） -->
+        <div class="pt-1 border-t border-slate-200 mt-1">
+          <button id="btn-tp-clear-step1" type="button" class="tap-target w-full py-2.5 px-4 rounded-2xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 font-black text-sm transition">
+            🗑️ 清除本機所有研究紀錄
+          </button>
+          <div id="tp-clear-confirm-box" class="hidden mt-2 p-3 rounded-2xl bg-rose-50 border-2 border-rose-400 flex flex-col gap-2">
+            <p class="text-xs font-black text-rose-900">⚠️ 確定要永久刪除本機所有已存紀錄嗎？（請確認已匯出 CSV 或已上傳試算表）</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="btn-tp-clear-cancel" type="button" class="tap-target py-2 rounded-xl bg-white border border-slate-300 font-extrabold text-xs text-slate-700">取消</button>
+              <button id="btn-tp-clear-confirm" type="button" class="tap-target py-2 rounded-xl bg-rose-600 hover:bg-rose-700 font-black text-xs text-white">確定永久清除</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- 主應用程式邏輯（毫秒級研究紀錄 + 長方形拆解＆雙策略和差引擎）               -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 【後台串接設定】Google Apps Script (GAS) Web App 網址
+    // 部署教學：將您的 GAS 專案部署為「網頁應用程式（任何人皆可存取）」後，
+    // 將取得的 https://script.google.com/macros/s/.../exec 貼在下方引號中。
+    // 若留空 ""，資料仍會安全儲存在本機 localStorage，可於教師面板匯出 CSV。
+    // =========================================================================
+    const GAS_WEB_APP_URL = "";
+
+    // 獨立於前三份教材的本機離線暫存 Key，避免紀錄互相覆蓋
+    const STORAGE_KEY = "perimeter_sum_diff_math_research_logs_v1";
+
+    // =========================================================================
+    // 視窗高度動態鎖定（相容平板鍵盤、橫直向翻轉與 Safari 動態工具列）
+    // =========================================================================
+    function syncViewportHeight() {
+      const h = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      document.documentElement.style.setProperty("--app-dvh", `${Math.floor(h)}px`);
+    }
+    syncViewportHeight();
+    window.addEventListener("resize", syncViewportHeight);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", syncViewportHeight);
+    }
+
+    // =========================================================================
+    // 階段 1：課本例題與練習題（完全對應課本第 47 頁 ＋ 2 題結構化延伸題）
+    // =========================================================================
+    const STAGE_1_GUIDED = [
+      {
+        id: "P1-1-Rope44",
+        icon: "📏",
+        title: "課本例題・長方形繩框",
+        styleType: "paper",
+        lead: "用一條 44 公分長的繩子圍成 1 個長方形，長比寬長 6 公分。",
+        perimeterLabel: "長方形周長",
+        diffPhrase: "長比寬長",
+        questionText: "這個長方形的長和寬各是多少公分？",
+        unit: "公分",
+        width: 8,
+        diff: 6,
+        step: 1,
+        defaultStrategy: "cut"
+      },
+      {
+        id: "P1-2-Paper50",
+        icon: "📄",
+        title: "課本練習・長方形色紙",
+        styleType: "paper",
+        lead: "桌上有 1 個周長是 50 公分的長方形色紙，長比寬長 5 公分。",
+        perimeterLabel: "色紙周長",
+        diffPhrase: "長比寬長",
+        questionText: "這張色紙的長和寬各是多少公分？",
+        unit: "公分",
+        width: 10,
+        diff: 5,
+        step: 1,
+        defaultStrategy: "pad"
+      },
+      {
+        id: "P1-3-Straws36",
+        icon: "🥤",
+        title: "美勞相框・彩色吸管",
+        styleType: "swabs",
+        lead: "美勞課用 36 根一樣長的吸管排成 1 個長方形相框，長比寬多 4 根吸管。",
+        perimeterLabel: "吸管總數",
+        diffPhrase: "長比寬多",
+        questionText: "相框的長和寬各用了幾根吸管？",
+        unit: "根",
+        width: 7,
+        diff: 4,
+        step: 1,
+        defaultStrategy: "cut"
+      },
+      {
+        id: "P1-4-Card60",
+        icon: "🎀",
+        title: "卡片花邊・長方形緞帶",
+        styleType: "paper",
+        lead: "用一條 60 公分的緞帶剛好圍成 1 個長方形卡片邊框，長比寬長 8 公分。",
+        perimeterLabel: "卡片周長",
+        diffPhrase: "長比寬長",
+        questionText: "卡片的長和寬各是多少公分？",
+        unit: "公分",
+        width: 11,
+        diff: 8,
+        step: 1,
+        defaultStrategy: "pad"
+      }
+    ];
+
+    // =========================================================================
+    // 階段 2：隨機生活周長挑戰（整數易算・多元長方形情境）
+    // =========================================================================
+    const STAGE_2_SCENARIOS = [
+      {
+        key: "wire",
+        icon: "📏",
+        title: "鐵絲圍長方形",
+        styleType: "paper",
+        perimeterLabel: "鐵絲總長",
+        diffPhrase: "長比寬長",
+        unit: "公分",
+        widths: [5, 6, 7, 8, 9, 10, 11],
+        diffs: [2, 3, 4, 5, 6, 7],
+        step: 1,
+        buildLead: (perim, diff) => `用一條長 ${perim} 公分的鐵絲圍成 1 個長方形，長比寬長 ${diff} 公分。`,
+        qText: "這個長方形的長和寬各是多少公分？"
+      },
+      {
+        key: "paper",
+        icon: "📄",
+        title: "長方形色紙裁剪",
+        styleType: "paper",
+        perimeterLabel: "色紙周長",
+        diffPhrase: "長比寬長",
+        unit: "公分",
+        widths: [6, 8, 9, 10, 12, 14],
+        diffs: [3, 4, 5, 6, 8],
+        step: 1,
+        buildLead: (perim, diff) => `一張長方形色紙的周長是 ${perim} 公分，長比寬長 ${diff} 公分。`,
+        qText: "這張色紙的長和寬各是多少公分？"
+      },
+      {
+        key: "frame",
+        icon: "🖼️",
+        title: "畫框木條製作",
+        styleType: "paper",
+        perimeterLabel: "畫框周長",
+        diffPhrase: "長比寬長",
+        unit: "公分",
+        widths: [10, 12, 14, 15, 16, 18],
+        diffs: [4, 6, 8, 10],
+        step: 2,
+        buildLead: (perim, diff) => `師傅用總長 ${perim} 公分的木條圍成 1 個長方形畫框，長比寬長 ${diff} 公分。`,
+        qText: "這個畫框的長和寬各是多少公分？"
+      },
+      {
+        key: "garden",
+        icon: "🌷",
+        title: "校園長方形花圃",
+        styleType: "field",
+        perimeterLabel: "花圃周長",
+        diffPhrase: "長比寬長",
+        unit: "公尺",
+        widths: [6, 7, 8, 9, 10, 12],
+        diffs: [2, 4, 5, 6],
+        step: 1,
+        buildLead: (perim, diff) => `校園裡有一個周長 ${perim} 公尺的長方形花圃，長比寬長 ${diff} 公尺。`,
+        qText: "花圃的長和寬各是多少公尺？"
+      },
+      {
+        key: "sticks",
+        icon: "🪵",
+        title: "冰棒棍排長方形",
+        styleType: "swabs",
+        perimeterLabel: "冰棒棍總數",
+        diffPhrase: "長比寬多",
+        unit: "根",
+        widths: [6, 7, 8, 9, 10, 12],
+        diffs: [2, 4, 6, 8],
+        step: 1,
+        buildLead: (perim, diff) => `小安用 ${perim} 根冰棒棍圍成 1 個長方形，長比寬多 ${diff} 根。`,
+        qText: "長和寬各用了幾根冰棒棍？"
+      },
+      {
+        key: "board",
+        icon: "📌",
+        title: "班級長方形公告欄",
+        styleType: "paper",
+        perimeterLabel: "邊框總長",
+        diffPhrase: "長比寬長",
+        unit: "公分",
+        widths: [12, 14, 16, 18, 20],
+        diffs: [4, 6, 8, 10],
+        step: 2,
+        buildLead: (perim, diff) => `班級長方形公告欄的周長是 ${perim} 公分，長比寬長 ${diff} 公分。`,
+        qText: "公告欄的長和寬各是多少公分？"
+      }
+    ];
+
+    // =========================================================================
+    // 階段 3：大數周長挑戰（100 ~ 280 整齊 5/10 倍數・深化兩步驟心算與表徵連結）
+    // =========================================================================
+    const STAGE_3_LARGE_SCENARIOS = [
+      {
+        key: "blackboard",
+        icon: "🖍️",
+        title: "教室長方形黑板",
+        styleType: "paper",
+        perimeterLabel: "黑板周長",
+        diffPhrase: "長比寬長",
+        unit: "公分",
+        widths: [30, 35, 40, 45, 50],
+        diffs: [10, 15, 20, 25, 30],
+        step: 5,
+        buildLead: (perim, diff) => `教室裡一塊小型長方形黑板周長是 ${perim} 公分，長比寬長 ${diff} 公分。`,
+        qText: "黑板的長和寬各是多少公分？"
+      },
+      {
+        key: "field",
+        icon: "⚽",
+        title: "長方形足球練習場",
+        styleType: "field",
+        perimeterLabel: "球場周長",
+        diffPhrase: "長比寬長",
+        unit: "公尺",
+        widths: [20, 25, 30, 35, 40],
+        diffs: [10, 15, 20, 30],
+        step: 5,
+        buildLead: (perim, diff) => `社區長方形足球練習場的周長是 ${perim} 公尺，長比寬長 ${diff} 公尺。`,
+        qText: "練習場的長和寬各是多少公尺？"
+      },
+      {
+        key: "farm",
+        icon: "🥬",
+        title: "開心農場圍籬",
+        styleType: "field",
+        perimeterLabel: "圍籬總長",
+        diffPhrase: "長比寬長",
+        unit: "公尺",
+        widths: [20, 30, 40, 50],
+        diffs: [10, 20, 30, 40],
+        step: 10,
+        buildLead: (perim, diff) => `農夫用 ${perim} 公尺的圍籬圍成 1 塊長方形菜園，長比寬長 ${diff} 公尺。`,
+        qText: "這塊菜園的長和寬各是多少公尺？"
+      },
+      {
+        key: "carpet",
+        icon: "🧶",
+        title: "客廳長方形地毯",
+        styleType: "paper",
+        perimeterLabel: "地毯周長",
+        diffPhrase: "長比寬長",
+        unit: "公分",
+        widths: [40, 45, 50, 60],
+        diffs: [10, 20, 30, 40],
+        step: 5,
+        buildLead: (perim, diff) => `客廳有一塊周長 ${perim} 公分的長方形地毯，長比寬長 ${diff} 公分。`,
+        qText: "這塊地毯的長和寬各是多少公分？"
+      },
+      {
+        key: "pool",
+        icon: "🏊",
+        title: "長方形兒童泳池",
+        styleType: "field",
+        perimeterLabel: "泳池周長",
+        diffPhrase: "長比寬長",
+        unit: "公尺",
+        widths: [15, 20, 25, 30, 35],
+        diffs: [5, 10, 15, 20],
+        step: 5,
+        buildLead: (perim, diff) => `運動中心長方形泳池的周長是 ${perim} 公尺，長比寬長 ${diff} 公尺。`,
+        qText: "泳池的長和寬各是多少公尺？"
+      }
+    ];
+
+    // =========================================================================
+    // 全域應用程式狀態
+    // =========================================================================
+    const state = {
+      // 受試者模式
+      mode: "guest",           // "formal" | "guest"
+      studentId: "",
+
+      // 當前階段與題號
+      stage: "1",              // "1" | "2" | "3"
+      trialIndex: { "1": 0, "2": 1, "3": 1 },
+
+      // 當前題目結構物件
+      problem: null,
+      lastKey: { "2": "", "3": "" },
+
+      // 步驟 ①：拆解長方形（2 長 ＋ 2 寬 → 1 長 ＋ 1 寬）
+      rectSplit: false,        // 是否已將長方形沿對角線拆成兩組「1長＋1寬」
+      userHalf: null,          // 學生輸入的「1 條長 ＋ 1 條寬」總和
+      halfConfirmed: false,    // 是否已正確確認半周長
+
+      // 步驟 ②：雙策略和差（cut = 剪去差先求寬；pad = 補齊差先求長）
+      strategy: "cut",         // "cut" | "pad"
+      adjusted: false,         // 是否已完成剪去差／補上差
+      userAdjSum: null,        // 學生輸入的「調整後兩段一樣長的和」（2*寬 或 2*長）
+      adjConfirmed: false,     // 是否已正確確認調整後兩段和
+
+      // 步驟 ③：平衡平分並填寫長與寬
+      splitLeft: 0,            // 平衡拉桿左份數值（0 ~ targetAdjSum）
+      splitConfirmed: false,   // 是否已平分成兩段一樣長
+      userWidth: null,         // 學生輸入的「寬」
+      userLength: null,        // 學生輸入的「長」
+      activeField: "half",     // "half" | "adj" | "width" | "length"
+
+      // 撤銷堆疊
+      historyStack: [],
+
+      // 數字鍵盤緩衝字串
+      keypadBuffer: "",
+
+      // 單題毫秒級研究紀錄追蹤器（performance.now()）
+      trialMeta: {
+        trialId: "",
+        startTimePerf: 0,
+        firstActionPerf: null,
+        lastActionPerf: null,
+        maxPauseMs: 0,
+        dragCount: 0,
+        dragTotalMs: 0,
+        undoCount: 0,
+        resetCount: 0,
+        predictionChoice: "",
+        events: []
+      }
+    };
+
+    // =========================================================================
+    // 毫秒級研究紀錄模組（performance.now() + 14 欄資料結構 + 離線同步）
+    // =========================================================================
+    function loadStoredRecords() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [];
+      } catch (_) {
+        return [];
+      }
+    }
+
+    function saveStoredRecords(records) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      } catch (_) {}
+    }
+
+    function getUnitModeName() {
+      const map = {
+        "1": "G6_PerimeterSumDiff_1_TextbookGuided",
+        "2": "G6_PerimeterSumDiff_2_RandomEveryday",
+        "3": "G6_PerimeterSumDiff_3_LargeNumbers"
+      };
+      return map[state.stage] || state.stage;
+    }
+
+    function startTrialTracking(trialId) {
+      const now = performance.now();
+      state.trialMeta = {
+        trialId,
+        startTimePerf: now,
+        firstActionPerf: null,
+        lastActionPerf: now,
+        maxPauseMs: 0,
+        dragCount: 0,
+        dragTotalMs: 0,
+        undoCount: 0,
+        resetCount: 0,
+        predictionChoice: "",
+        events: [
+          { t: 0, type: "trial_start", el: getUnitModeName(), detail: trialId }
+        ]
+      };
+    }
+
+    function logEvent(type, el, detail = "", customPerf = null) {
+      if (state.mode !== "formal") return;
+      const now = customPerf !== null ? customPerf : performance.now();
+      const relMs = Math.max(0, Math.round(now - state.trialMeta.startTimePerf));
+
+      if (type !== "trial_start") {
+        if (state.trialMeta.firstActionPerf === null) {
+          state.trialMeta.firstActionPerf = now;
+        }
+        if (state.trialMeta.lastActionPerf !== null) {
+          const pause = Math.max(0, Math.round(now - state.trialMeta.lastActionPerf));
+          if (pause > state.trialMeta.maxPauseMs) {
+            state.trialMeta.maxPauseMs = pause;
+          }
+        }
+        state.trialMeta.lastActionPerf = now;
+      }
+
+      state.trialMeta.events.push({ t: relMs, type, el, detail: String(detail) });
+    }
+
+    function recordDragSpan(startPerf, endPerf, el, detail = "") {
+      if (state.mode !== "formal") return;
+      const dur = Math.max(0, Math.round(endPerf - startPerf));
+      state.trialMeta.dragCount += 1;
+      state.trialMeta.dragTotalMs += dur;
+      logEvent("drag_end", el, `${detail}|dur_${dur}ms`, endPerf);
+    }
+
+    function finalizeAndStoreRecord(isCorrect, verifyDetail = "") {
+      if (state.mode !== "formal") return; // 訪客模式絕不寫入亦不上傳
+
+      const now = performance.now();
+      logEvent("verify", "btn_verify", `${isCorrect ? "ok" : "retry"}|${verifyDetail}`, now);
+
+      const m = state.trialMeta;
+      const totalRtMs = Math.max(0, Math.round(now - m.startTimePerf));
+      const firstLatencyMs = m.firstActionPerf !== null
+        ? Math.max(0, Math.round(m.firstActionPerf - m.startTimePerf))
+        : totalRtMs;
+      const avgDragMs = m.dragCount > 0 ? Math.round(m.dragTotalMs / m.dragCount) : 0;
+
+      // 14 欄標準研究資料列（可直接匯入 SPSS / JASP / Excel）
+      const payload = {
+        timestamp: new Date().toISOString(),
+        student_id: state.studentId,
+        unit_mode: getUnitModeName(),
+        trial_id: m.trialId,
+        total_rt_ms: totalRtMs,
+        first_action_latency_ms: firstLatencyMs,
+        drag_count: m.dragCount,
+        avg_drag_ms: avgDragMs,
+        max_pause_ms: m.maxPauseMs,
+        undo_count: m.undoCount,
+        reset_count: m.resetCount,
+        prediction_choice: m.predictionChoice || "",
+        is_correct: isCorrect ? 1 : 0,
+        event_log_json: JSON.stringify(m.events)
+      };
+
+      const records = loadStoredRecords();
+      records.push({ ...payload, synced: false });
+      saveStoredRecords(records);
+
+      syncUnsyncedRecords();
+    }
+
+    async function syncUnsyncedRecords() {
+      if (!GAS_WEB_APP_URL || !GAS_WEB_APP_URL.trim()) return { attempted: 0, sent: 0 };
+      if (!navigator.onLine) return { attempted: 0, sent: 0 };
+
+      const records = loadStoredRecords();
+      let attempted = 0;
+      let sent = 0;
+
+      for (let i = 0; i < records.length; i++) {
+        if (records[i].synced) continue;
+        attempted += 1;
+        const { synced, ...payload } = records[i];
+        try {
+          await fetch(GAS_WEB_APP_URL.trim(), {
+            method: "POST",
+            mode: "no-cors",
+            headers: { "Content-Type": "text/plain;charset=utf-8" },
+            body: JSON.stringify(payload)
+          });
+          records[i].synced = true;
+          sent += 1;
+        } catch (_) {
+          // 斷網或伺服器異常時保留 synced: false，待下次恢復連線補傳
+        }
+      }
+
+      if (sent > 0) saveStoredRecords(records);
+      return { attempted, sent };
+    }
+
+    window.addEventListener("online", () => {
+      syncUnsyncedRecords();
+    });
+
+    // =========================================================================
+    // 題目建立與隨機產生器（保證周長、半周長、剪差和、補差和皆為整齊偶數）
+    // =========================================================================
+    function buildProblemObject(cfg) {
+      const length = cfg.width + cfg.diff;
+      const half = cfg.width + length;         // 1 條長 ＋ 1 條寬
+      const perimeter = half * 2;              // 2 條長 ＋ 2 條寬
+      const cutSum = half - cfg.diff;          // 2 * width
+      const padSum = half + cfg.diff;          // 2 * length
+
+      return {
+        ...cfg,
+        length,
+        half,
+        perimeter,
+        cutSum,
+        padSum,
+        predQ: `這個長方形的周長（${perimeter} ${cfg.unit}）裡面，一共包含了幾條「長」和幾條「寬」？`,
+        predOptions: [
+          "2 條長和 2 條寬",
+          "1 條長和 1 條寬",
+          "4 條一樣長的邊"
+        ]
+      };
+    }
+
+    function getCurrentTargetAdjSum(problem = state.problem, strategy = state.strategy) {
+      return strategy === "cut" ? problem.cutSum : problem.padSum;
+    }
+
+    function getCurrentTargetPrimaryDim(problem = state.problem, strategy = state.strategy) {
+      return strategy === "cut" ? problem.width : problem.length;
+    }
+
+    function createInitialSplitLeft(problem, strategy) {
+      const adjSum = getCurrentTargetAdjSum(problem, strategy);
+      const targetPrimary = getCurrentTargetPrimaryDim(problem, strategy);
+      const raw = Math.round((adjSum * 0.3) / problem.step) * problem.step;
+      let clamped = Math.max(problem.step, Math.min(adjSum - problem.step, raw));
+      if (clamped === targetPrimary) {
+        clamped = Math.max(problem.step, targetPrimary - problem.step);
+      }
+      return clamped;
+    }
+
+    function generateProblemForStage() {
+      if (state.stage === "1") {
+        const cfg = STAGE_1_GUIDED[state.trialIndex["1"]];
+        return buildProblemObject(cfg);
+      } else {
+        const list = state.stage === "2" ? STAGE_2_SCENARIOS : STAGE_3_LARGE_SCENARIOS;
+        const pool = list.filter(s => s.key !== state.lastKey[state.stage]);
+        const sc = pool[Math.floor(Math.random() * pool.length)];
+        state.lastKey[state.stage] = sc.key;
+
+        const width = sc.widths[Math.floor(Math.random() * sc.widths.length)];
+        const diff = sc.diffs[Math.floor(Math.random() * sc.diffs.length)];
+        const length = width + diff;
+        const perimeter = (width + length) * 2;
+
+        return buildProblemObject({
+          id: `P${state.stage}-${sc.key}-${state.trialIndex[state.stage]}-${perimeter}-${diff}`,
+          icon: sc.icon,
+          title: sc.title,
+          styleType: sc.styleType,
+          lead: sc.buildLead(perimeter, diff),
+          perimeterLabel: sc.perimeterLabel,
+          diffPhrase: sc.diffPhrase,
+          questionText: sc.qText,
+          unit: sc.unit,
+          width,
+          diff,
+          step: sc.step,
+          defaultStrategy: Math.random() < 0.5 ? "cut" : "pad"
+        });
+      }
+    }
+
+    // =========================================================================
+    // 撤銷（Undo）與重置（Reset）機制
+    // =========================================================================
+    function updateUndoButtonState() {
+      const btn = document.getElementById("btn-undo");
+      if (btn) btn.disabled = state.historyStack.length === 0;
+    }
+
+    function pushHistorySnapshot() {
+      state.historyStack.push({
+        rectSplit: state.rectSplit,
+        userHalf: state.userHalf,
+        halfConfirmed: state.halfConfirmed,
+        strategy: state.strategy,
+        adjusted: state.adjusted,
+        userAdjSum: state.userAdjSum,
+        adjConfirmed: state.adjConfirmed,
+        splitLeft: state.splitLeft,
+        splitConfirmed: state.splitConfirmed,
+        userWidth: state.userWidth,
+        userLength: state.userLength,
+        activeField: state.activeField
+      });
+      if (state.historyStack.length > 45) state.historyStack.shift();
+      updateUndoButtonState();
+    }
+
+    function performUndo() {
+      if (state.historyStack.length === 0) return;
+      const prev = state.historyStack.pop();
+      state.trialMeta.undoCount += 1;
+      logEvent("undo", "btn_undo", `stage_${state.stage}`);
+
+      Object.assign(state, prev);
+      clearHintsAndFeedback();
+      renderAll();
+    }
+
+    function performReset() {
+      pushHistorySnapshot();
+      state.trialMeta.resetCount += 1;
+      logEvent("reset", "btn_reset", `stage_${state.stage}`);
+
+      state.rectSplit = false;
+      state.userHalf = null;
+      state.halfConfirmed = false;
+      state.adjusted = false;
+      state.userAdjSum = null;
+      state.adjConfirmed = false;
+      state.splitLeft = createInitialSplitLeft(state.problem, state.strategy);
+      state.splitConfirmed = false;
+      state.userWidth = null;
+      state.userLength = null;
+      state.activeField = "half";
+
+      clearHintsAndFeedback();
+      renderAll();
+    }
+
+    // 切換「剪去差求寬」與「補齊差求長」策略（保留步驟 ① 已拆好的半周長！）
+    function switchStrategy(nextStrategy) {
+      if (state.strategy === nextStrategy) return;
+      pushHistorySnapshot();
+      state.strategy = nextStrategy;
+      state.adjusted = false;
+      state.userAdjSum = null;
+      state.adjConfirmed = false;
+      state.splitLeft = createInitialSplitLeft(state.problem, nextStrategy);
+      state.splitConfirmed = false;
+      // 清除長寬方便用新策略重推，但保留步驟 ① 拆開的半周長
+      state.userWidth = null;
+      state.userLength = null;
+      state.activeField = state.halfConfirmed ? "adj" : "half";
+      logEvent("tap", `strategy_${nextStrategy}`, `halfConfirmed_${state.halfConfirmed}`);
+      clearHintsAndFeedback();
+      showBanner(
+        nextStrategy === "cut"
+          ? `✂️ 已切換為「拿掉多出的差・先求寬」策略！試著把長比寬多出的 ${state.problem.diff} ${state.problem.unit} 先拿掉看看！`
+          : `🧩 已切換為「補上缺少的差・先求長」策略！試著把較短的寬補上 ${state.problem.diff} ${state.problem.unit} 看看！`,
+        "hint"
+      );
+      renderAll();
+    }
+
+    // =========================================================================
+    // 階段與題目載入
+    // =========================================================================
+    function loadCurrentTrial() {
+      state.historyStack = [];
+      clearHintsAndFeedback();
+
+      state.problem = generateProblemForStage();
+      state.rectSplit = false;
+      state.userHalf = null;
+      state.halfConfirmed = false;
+      state.strategy = state.problem.defaultStrategy || "cut";
+      state.adjusted = false;
+      state.userAdjSum = null;
+      state.adjConfirmed = false;
+      state.splitLeft = createInitialSplitLeft(state.problem, state.strategy);
+      state.splitConfirmed = false;
+      state.userWidth = null;
+      state.userLength = null;
+      state.activeField = "half";
+
+      startTrialTracking(state.problem.id);
+      renderAll();
+    }
+
+    function switchStage(nextStage) {
+      state.stage = nextStage;
+      loadCurrentTrial();
+    }
+
+    // =========================================================================
+    // 視覺光暈鷹架提示與回饋橫幅
+    // =========================================================================
+    function clearHintsAndFeedback() {
+      document.querySelectorAll(".hint-glow").forEach(el => el.classList.remove("hint-glow"));
+      const banner = document.getElementById("feedback-banner");
+      if (banner) banner.classList.add("hidden");
+    }
+
+    function glowEl(id) {
+      const el = document.getElementById(id);
+      if (el) {
+        el.classList.add("hint-glow");
+        el.scrollIntoView({ behavior: "smooth", block: "nearest" });
+      }
+    }
+
+    function showBanner(text, type = "hint") {
+      const banner = document.getElementById("feedback-banner");
+      const textEl = document.getElementById("feedback-banner-text");
+      if (!banner || !textEl) return;
+
+      const styles = {
+        hint: "bg-amber-50 border-amber-400 text-amber-950",
+        encourage: "bg-blue-50 border-blue-400 text-blue-950",
+        success: "bg-emerald-50 border-emerald-400 text-emerald-950"
+      };
+      banner.className = `shrink-0 rounded-2xl border-2 px-3.5 py-2.5 text-sm font-extrabold flex items-center justify-between gap-2 shadow-sm ${styles[type] || styles.hint}`;
+      textEl.textContent = text;
+      banner.classList.remove("hidden");
+    }
+
+    function triggerScaffoldHint() {
+      clearHintsAndFeedback();
+      const p = state.problem;
+      const isCut = state.strategy === "cut";
+      logEvent("tap", "btn_hint", `stage_${state.stage}_half_${state.halfConfirmed}_strat_${state.strategy}_adj_${state.adjConfirmed}`);
+
+      if (!state.rectSplit) {
+        glowEl("btn-split-rect");
+        glowEl("rect-svg-box");
+        showBanner(`✨ 提示：整個長方形有「2 條長和 2 條寬」！先按「✂️ 沿對角拆成 2 組」，把 1 條長和 1 條寬分出來吧！`, "hint");
+      } else if (!state.halfConfirmed) {
+        glowEl("half-sum-box");
+        showBanner(`✨ 提示：長方形已經平分成一模一樣的 2 組囉！點選「1 長 ＋ 1 寬合起來：？ ${p.unit} ⌨️」，填入總周長 ${p.perimeter} 平分成兩組後每組是多少！`, "hint");
+      } else if (!state.adjusted) {
+        if (isCut) {
+          glowEl("btn-apply-adjust");
+          showBanner(`✨ 提示：現在知道「1 長 ＋ 1 寬 ＝ ${p.half} ${p.unit}」了！按「✂️ 拿掉多出的 ${p.diff} ${p.unit}」，讓兩條變得一樣長（都是寬）！`, "hint");
+        } else {
+          glowEl("btn-apply-adjust");
+          glowEl("gap-drop-zone");
+          glowEl("dock-patch-toy");
+          showBanner(`✨ 提示：把較短的「寬」右邊缺口補上 ${p.diff} ${p.unit}（點擊虛線框、按鈕或拖入底部綠色補塊），讓兩條變得一樣長（都是長）！`, "hint");
+        }
+      } else if (!state.adjConfirmed) {
+        glowEl("adj-sum-box");
+        showBanner(
+          isCut
+            ? `✨ 提示：點選「拿掉後剩兩條寬：？ ${p.unit} ⌨️」，填入從 1長1寬合起來的 ${p.half} 拿掉 ${p.diff} 後剩下多少！`
+            : `✨ 提示：點選「補齊後兩條長：？ ${p.unit} ⌨️」，填入原本 1長1寬的 ${p.half} 補上 ${p.diff} 後合起來是多少！`,
+          "hint"
+        );
+      } else if (!state.splitConfirmed && (isCut ? state.userWidth !== p.width : state.userLength !== p.length)) {
+        glowEl("btn-auto-split");
+        glowEl("split-track");
+        showBanner(`✨ 提示：拖拉步驟 ③ 的平衡手把讓左右一樣長（或點「⚖️ 一鍵平分成 2 份」），找出「${isCut ? "寬" : "長"}」是多少！`, "hint");
+      } else if (state.userWidth !== p.width) {
+        glowEl("width-val-box");
+        showBanner(`✨ 提示：已經知道長是 ${p.length} ${p.unit}，點選藍色「寬：？ ${p.unit} ⌨️」填入寬是多少吧（寬比長少 ${p.diff} ${p.unit}）！`, "hint");
+      } else if (state.userLength !== p.length) {
+        glowEl("length-val-box");
+        showBanner(`✨ 提示：已經知道寬是 ${p.width} ${p.unit}，點選紫色「長：？ ${p.unit} ⌨️」填入長是多少吧（長比寬多 ${p.diff} ${p.unit}）！`, "hint");
+      } else {
+        glowEl("btn-dock-verify");
+        showBanner(`✨ 提示：長和寬都找出來囉！按下綠色「檢查推論結果」看看完整長方形驗算吧！`, "hint");
+      }
+    }
+
+    // =========================================================================
+    // 畫面總渲染與輕量原地更新（拖曳不重建 DOM，保證滑鼠與平板極度順滑）
+    // =========================================================================
+    function renderAll() {
+      renderHeaderTabs();
+      renderLeftPanelMeta();
+      renderSyncCards();
+      renderStepTable();
+      renderStageWorkspace();
+      renderBottomDock();
+      updateUndoButtonState();
+    }
+
+    function renderLiveSyncAndStage() {
+      renderSyncCards();
+      renderStepTable();
+      updateStageVisuals();
+    }
+
+    function renderHeaderTabs() {
+      document.querySelectorAll(".stage-tab").forEach(tab => {
+        const active = tab.dataset.stage === state.stage;
+        tab.className = active
+          ? "stage-tab tap-target px-2.5 sm:px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm border-2 transition whitespace-nowrap bg-indigo-600 text-white border-indigo-700 shadow-sm"
+          : "stage-tab tap-target px-2.5 sm:px-3 py-1.5 rounded-xl font-extrabold text-xs sm:text-sm border-2 transition whitespace-nowrap bg-slate-50 hover:bg-slate-100 text-slate-700 border-slate-300";
+      });
+    }
+
+    function renderLeftPanelMeta() {
+      const p = state.problem;
+      if (!p) return;
+      const badge = document.getElementById("trial-badge");
+      const promptEl = document.getElementById("problem-prompt");
+      const prevBtn = document.getElementById("btn-prev-trial");
+      const nextBtn = document.getElementById("btn-next-trial");
+      const predQ = document.getElementById("prediction-question");
+      const predOpts = document.getElementById("prediction-options");
+      const predTag = document.getElementById("pred-chosen-tag");
+      const selfExplain = document.getElementById("self-explain-text");
+
+      if (state.stage === "1") {
+        const idx = state.trialIndex["1"];
+        badge.textContent = `課本引導 第 ${idx + 1} / ${STAGE_1_GUIDED.length} 題`;
+        prevBtn.classList.remove("hidden");
+        prevBtn.disabled = idx === 0;
+        nextBtn.textContent = idx < STAGE_1_GUIDED.length - 1 ? "下一題 ▶" : "進入隨機生活 ▶";
+      } else if (state.stage === "2") {
+        badge.textContent = `隨機生活 第 ${state.trialIndex["2"]} 題`;
+        prevBtn.classList.add("hidden");
+        nextBtn.textContent = "🎲 換新題";
+      } else {
+        badge.textContent = `大數挑戰 第 ${state.trialIndex["3"]} 題`;
+        prevBtn.classList.add("hidden");
+        nextBtn.textContent = "🎲 換新題";
+      }
+
+      promptEl.innerHTML = `
+        <div>${p.icon} <strong>${p.title}</strong>：${p.lead}</div>
+        <div class="mt-1.5 text-xs sm:text-sm bg-slate-50 border border-slate-200 rounded-xl px-2.5 py-2 leading-relaxed">
+          <div>📦 ${p.perimeterLabel}：<strong><span class="text-indigo-700 font-black">${p.perimeter} ${p.unit}</span></strong>（圍成 1 個長方形）。</div>
+          <div>🔒 長寬差距：<strong>${p.diffPhrase} <span class="text-emerald-700 font-black">${p.diff} ${p.unit}</span></strong>。</div>
+          <div>❓ ${p.questionText}</div>
+        </div>
+      `;
+
+      predQ.textContent = p.predQ;
+      predTag.classList.toggle("hidden", !state.trialMeta.predictionChoice);
+      predOpts.innerHTML = p.predOptions.map(opt => {
+        const selected = state.trialMeta.predictionChoice === opt;
+        return `
+          <button
+            type="button"
+            data-pred="${opt}"
+            class="pred-opt-btn tap-target px-3 py-1.5 rounded-xl border-2 text-xs sm:text-sm font-extrabold transition ${
+              selected
+                ? "bg-amber-500 text-white border-amber-600 shadow-sm"
+                : "bg-white hover:bg-amber-100 text-slate-800 border-amber-300"
+            }"
+          >
+            ${opt}
+          </button>
+        `;
+      }).join("");
+
+      predOpts.querySelectorAll(".pred-opt-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const choice = btn.dataset.pred;
+          state.trialMeta.predictionChoice = choice;
+          logEvent("predict", "prediction_option", choice);
+          renderLeftPanelMeta();
+        });
+      });
+
+      const isCut = state.strategy === "cut";
+      selfExplain.textContent = isCut
+        ? `步驟：① 沿對角拆成 2 組（找出 1 長 ＋ 1 寬）→ ② 拿掉多出的 ${p.diff} ${p.unit} 變成兩條寬 → ③ 平分後先求寬，再找出長！`
+        : `步驟：① 沿對角拆成 2 組（找出 1 長 ＋ 1 寬）→ ② 補上缺少的 ${p.diff} ${p.unit} 變成兩條長 → ③ 平分後先求長，再找出寬！`;
+    }
+
+    // 四張獨立色彩數量卡（不含加減乘除與等號算式）
+    function renderSyncCards() {
+      const container = document.getElementById("sync-cards-container");
+      const p = state.problem;
+      if (!container || !p) return;
+
+      container.innerHTML = `
+        <div class="rounded-xl bg-indigo-50 border-2 border-indigo-300 py-1.5 px-1">
+          <div class="text-[11px] font-bold text-indigo-700 truncate">📦 周長</div>
+          <div class="text-base sm:text-lg font-black text-indigo-800 tabular-nums">${p.perimeter}</div>
+        </div>
+        <div class="rounded-xl bg-emerald-50 border-2 border-emerald-400 py-1.5 px-1">
+          <div class="text-[11px] font-bold text-emerald-700 truncate">🔒 長寬差</div>
+          <div class="text-base sm:text-lg font-black text-emerald-700 tabular-nums">${p.diff}</div>
+        </div>
+        <div class="rounded-xl bg-blue-50 border-2 border-blue-300 py-1.5 px-1">
+          <div class="text-[11px] font-bold text-blue-700 truncate">📏 寬</div>
+          <div class="text-base sm:text-lg font-black text-blue-700 tabular-nums">${state.userWidth !== null ? state.userWidth : "？"}</div>
+        </div>
+        <div class="rounded-xl bg-purple-50 border-2 border-purple-300 py-1.5 px-1">
+          <div class="text-[11px] font-bold text-purple-700 truncate">📐 長</div>
+          <div class="text-base sm:text-lg font-black text-purple-700 tabular-nums">${state.userLength !== null ? state.userLength : "？"}</div>
+        </div>
+      `;
+    }
+
+    // 左側解題步驟觀察紀錄表
+    function renderStepTable() {
+      const p = state.problem;
+      const titleEl = document.getElementById("obs-table-title");
+      const thead = document.getElementById("obs-table-head");
+      const tbody = document.getElementById("obs-table-body");
+      if (!p || !thead || !tbody) return;
+
+      const isCut = state.strategy === "cut";
+      titleEl.textContent = `📋 ${p.title}・解題步驟紀錄`;
+      thead.innerHTML = `<tr><th class="py-1.5 px-2 text-slate-600">觀察項目</th><th class="py-1.5 px-2 text-slate-700">數值</th></tr>`;
+
+      const halfDisp = state.userHalf !== null ? `${state.userHalf} ${p.unit}` : "尚未填入";
+      const adjDisp = state.userAdjSum !== null ? `${state.userAdjSum} ${p.unit}` : "尚未填入";
+      const widthDisp = state.userWidth !== null ? `${state.userWidth} ${p.unit}` : "尚未填入";
+      const lengthDisp = state.userLength !== null ? `${state.userLength} ${p.unit}` : "尚未填入";
+
+      tbody.innerHTML = `
+        <tr class="bg-white">
+          <td class="py-1.5 text-xs font-bold text-indigo-800">原本周長（2 條長與 2 條寬）</td>
+          <td class="py-1.5 tabular-nums text-indigo-700 font-black">${p.perimeter} ${p.unit}</td>
+        </tr>
+        <tr class="bg-white">
+          <td class="py-1.5 text-xs font-bold text-emerald-800">長寬差距（${p.diffPhrase}）</td>
+          <td class="py-1.5 tabular-nums text-emerald-700 font-black">${p.diff} ${p.unit}</td>
+        </tr>
+        <tr class="${state.rectSplit && !state.halfConfirmed ? "bg-amber-50" : "bg-white"}">
+          <td class="py-1.5 text-xs font-bold text-slate-700">① 拆解後（1 長與 1 寬）</td>
+          <td class="py-1.5 tabular-nums ${state.halfConfirmed ? "text-emerald-700 font-black" : "text-slate-500"}">${halfDisp}</td>
+        </tr>
+        <tr class="${state.halfConfirmed && !state.adjConfirmed ? "bg-amber-50" : "bg-white"}">
+          <td class="py-1.5 text-xs font-bold text-slate-700">② ${isCut ? "拿掉差後（兩條寬）" : "補齊差後（兩條長）"}</td>
+          <td class="py-1.5 tabular-nums ${state.adjConfirmed ? "text-emerald-700 font-black" : "text-slate-500"}">${adjDisp}</td>
+        </tr>
+        <tr class="${state.adjConfirmed && state.userWidth !== p.width ? "bg-amber-50" : "bg-white"}">
+          <td class="py-1.5 text-xs font-bold text-blue-800">③ 寬</td>
+          <td class="py-1.5 tabular-nums ${state.userWidth === p.width ? "text-blue-700 font-black" : "text-slate-500"}">${widthDisp}</td>
+        </tr>
+        <tr class="${state.adjConfirmed && state.userLength !== p.length ? "bg-amber-50" : "bg-white"}">
+          <td class="py-1.5 text-xs font-bold text-purple-800">③ 長</td>
+          <td class="py-1.5 tabular-nums ${state.userLength === p.length ? "text-purple-700 font-black" : "text-slate-500"}">${lengthDisp}</td>
+        </tr>
+      `;
+    }
+
+    // 繪製長方形棉花棒 / 吸管邊緣小節段（支援 swabs 具體視覺心像）
+    function buildSwabEdgeSvg(x1, y1, x2, y2, count, strokeColor) {
+      if (count > 22) return "";
+      const parts = [];
+      const dx = (x2 - x1) / count;
+      const dy = (y2 - y1) / count;
+      const isHorizontal = Math.abs(dy) < 0.01;
+      for (let i = 0; i < count; i++) {
+        const sx = x1 + dx * i;
+        const sy = y1 + dy * i;
+        const ex = sx + dx;
+        const ey = sy + dy;
+        const mx = sx + (dx * 0.12);
+        const my = sy + (dy * 0.12);
+        const fx = ex - (dx * 0.12);
+        const fy = ey - (dy * 0.12);
+        parts.push(`<line x1="${mx.toFixed(1)}" y1="${my.toFixed(1)}" x2="${fx.toFixed(1)}" y2="${fy.toFixed(1)}" stroke="#f8fafc" stroke-width="${isHorizontal ? 5 : 5}" stroke-linecap="round" />`);
+        parts.push(`<circle cx="${mx.toFixed(1)}" cy="${my.toFixed(1)}" r="2.7" fill="${strokeColor}" />`);
+        parts.push(`<circle cx="${fx.toFixed(1)}" cy="${fy.toFixed(1)}" r="2.7" fill="${strokeColor}" />`);
+      }
+      return parts.join("");
+    }
+
+    // 繪製可沿對角線分離的長方形 SVG（2組「1長＋1寬」）
+    function renderRectangleSvg(p) {
+      const fillBase = p.styleType === "field"
+        ? "#dcfce7"
+        : (p.styleType === "paper" ? "#fef3c7" : "#f1f5f9");
+      const fillBaseAlt = p.styleType === "field"
+        ? "#bbf7d0"
+        : (p.styleType === "paper" ? "#fde68a" : "#e2e8f0");
+
+      const topSwabs = p.styleType === "swabs" ? buildSwabEdgeSvg(80, 40, 340, 40, p.length, "#9333ea") : "";
+      const leftSwabs = p.styleType === "swabs" ? buildSwabEdgeSvg(80, 40, 80, 160, p.width, "#2563eb") : "";
+      const botSwabs = p.styleType === "swabs" ? buildSwabEdgeSvg(80, 160, 340, 160, p.length, "#9333ea") : "";
+      const rightSwabs = p.styleType === "swabs" ? buildSwabEdgeSvg(340, 40, 340, 160, p.width, "#2563eb") : "";
+
+      const splitT1 = state.rectSplit ? "translate(-16px, -12px)" : "translate(0px, 0px)";
+      const splitT2 = state.rectSplit ? "translate(16px, 12px)" : "translate(0px, 0px)";
+      const longLabel = state.userLength === p.length ? `長 ${p.length}${p.unit}` : "長";
+      const wideLabel = state.userWidth === p.width ? `寬 ${p.width}${p.unit}` : "寬";
+
+      return `
+        <svg viewBox="0 0 420 200" class="w-full max-w-md h-auto mx-auto overflow-visible" role="img" aria-label="長方形周長拆解圖">
+          <!-- 第 1 組（上長＋左寬） -->
+          <g class="rect-half-group" style="transform: ${splitT1};">
+            <polygon points="80,40 340,40 80,160" fill="${fillBase}" opacity="0.92" />
+            <line x1="80" y1="40" x2="340" y2="40" stroke="#9333ea" stroke-width="11" stroke-linecap="round" />
+            <line x1="80" y1="40" x2="80" y2="160" stroke="#2563eb" stroke-width="11" stroke-linecap="round" />
+            ${topSwabs}
+            ${leftSwabs}
+            <!-- 標籤膠囊：上長與左寬 -->
+            <rect x="166" y="10" width="88" height="22" rx="11" fill="#9333ea" />
+            <text x="210" y="25" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">${longLabel}</text>
+            <rect x="6" y="88" width="66" height="24" rx="12" fill="#2563eb" />
+            <text x="39" y="104" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">${wideLabel}</text>
+            ${state.rectSplit ? `
+              <rect x="100" y="56" width="112" height="24" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="2" />
+              <text x="156" y="72" text-anchor="middle" fill="#3730a3" font-size="11" font-weight="900">第 1 組：1長＋1寬</text>
+            ` : ""}
+          </g>
+
+          <!-- 第 2 組（下長＋右寬） -->
+          <g class="rect-half-group" style="transform: ${splitT2};">
+            <polygon points="340,40 340,160 80,160" fill="${fillBaseAlt}" opacity="0.92" />
+            <line x1="80" y1="160" x2="340" y2="160" stroke="#9333ea" stroke-width="11" stroke-linecap="round" />
+            <line x1="340" y1="40" x2="340" y2="160" stroke="#2563eb" stroke-width="11" stroke-linecap="round" />
+            ${botSwabs}
+            ${rightSwabs}
+            <!-- 標籤膠囊：下長與右寬 -->
+            <rect x="166" y="168" width="88" height="22" rx="11" fill="#9333ea" />
+            <text x="210" y="183" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">${longLabel}</text>
+            <rect x="348" y="88" width="66" height="24" rx="12" fill="#2563eb" />
+            <text x="381" y="104" text-anchor="middle" fill="#ffffff" font-size="12" font-weight="900">${wideLabel}</text>
+            ${state.rectSplit ? `
+              <rect x="208" y="120" width="112" height="24" rx="8" fill="#ffffff" stroke="#6366f1" stroke-width="2" />
+              <text x="264" y="136" text-anchor="middle" fill="#3730a3" font-size="11" font-weight="900">第 2 組：1長＋1寬</text>
+            ` : ""}
+          </g>
+
+          <!-- 未拆解時的對角虛線切割提示 -->
+          ${!state.rectSplit ? `
+            <line x1="80" y1="160" x2="340" y2="40" stroke="#d97706" stroke-width="3.5" stroke-dasharray="9 6" />
+            <circle cx="210" cy="100" r="19" fill="#fef3c7" stroke="#d97706" stroke-width="2.5" />
+            <text x="210" y="106" text-anchor="middle" font-size="18">✂️</text>
+          ` : `
+            <text x="210" y="104" text-anchor="middle" fill="#4f46e5" font-size="12" font-weight="900" opacity="0.9">一樣大！</text>
+          `}
+        </svg>
+      `;
+    }
+
+    // =========================================================================
+    // 右側三步驟動態操作舞台
+    // ① 沿對角拆解長方形 → 輸入半周長（1 長 ＋ 1 寬）
+    // ② 雙策略二選一（✂️ 拿掉差先求寬 / 🧩 補上差先求長）→ 輸入調整後兩段和
+    // ③ 平衡平分兩段 → 填入寬與長
+    // =========================================================================
+    function renderStageWorkspace() {
+      const panel = document.getElementById("interactive-stage-panel");
+      const p = state.problem;
+      if (!panel || !p) return;
+
+      const isCut = state.strategy === "cut";
+      const targetAdj = getCurrentTargetAdjSum(p, state.strategy);
+      const widthRelPct = (p.width / p.length) * 100;
+      const diffRelPct = 100 - widthRelPct;
+      const primaryLabel = isCut ? "寬" : "長";
+
+      const isHalfActive = state.activeField === "half";
+      const isAdjActive = state.activeField === "adj";
+      const isWidthActive = state.activeField === "width";
+      const isLengthActive = state.activeField === "length";
+
+      panel.innerHTML = `
+        <div class="flex flex-wrap items-center justify-between gap-2 shrink-0">
+          <span class="text-base sm:text-lg font-black text-slate-800">${p.icon} ${p.title}・長方形周長拆解探索台</span>
+          <span class="text-xs font-black px-2.5 py-1 rounded-full bg-indigo-100 border border-indigo-300 text-indigo-900">
+            完整周長 ${p.perimeter} ${p.unit}（2 長 ＋ 2 寬）
+          </span>
+        </div>
+
+        <div class="flex-1 flex flex-col bg-slate-50 rounded-2xl border-2 border-slate-200 p-2.5 sm:p-4">
+          <div class="w-full max-w-2xl mx-auto my-auto flex flex-col gap-3">
+
+            <!-- 步驟 ①：拆解長方形（2長2寬 → 1長1寬） -->
+            <div class="bg-white rounded-2xl border-2 ${state.halfConfirmed ? "border-emerald-300" : "border-indigo-200"} p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-black text-slate-800">
+                  ① 把長方形拆成一樣大的 2 組，找出「<span class="text-indigo-700">1 長 ＋ 1 寬</span>」
+                </span>
+                ${!state.rectSplit ? `
+                  <button id="btn-split-rect" type="button" class="tap-target px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 active:scale-95 text-white font-black text-xs sm:text-sm shadow transition flex items-center gap-1">
+                    <span>✂️</span><span>沿對角拆成 2 組</span>
+                  </button>
+                ` : `
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <button id="btn-remerge-rect" type="button" class="tap-target px-2.5 py-1 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 font-bold text-xs transition">
+                      ↺ 合回
+                    </button>
+                    <button id="half-sum-box" type="button" class="tap-target px-3 py-1 rounded-xl border-2 font-black text-xs sm:text-sm tabular-nums transition flex items-center gap-1 ${isHalfActive && !state.halfConfirmed ? "bg-amber-100 border-amber-500 text-amber-950 ring-4 ring-amber-200" : (state.halfConfirmed ? "bg-emerald-100 border-emerald-500 text-emerald-900" : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800")}">
+                      <span>1 長 ＋ 1 寬合起來：</span>
+                      <span id="half-sum-num" class="text-base">${state.userHalf !== null ? state.userHalf : "？"}</span>
+                      <span>${p.unit} ⌨️</span>
+                    </button>
+                  </div>
+                `}
+              </div>
+
+              <!-- 互動長方形 SVG 舞台 -->
+              <div id="rect-svg-box" class="rounded-2xl bg-slate-50 border-2 ${state.rectSplit ? "border-indigo-200" : "border-dashed border-amber-400 cursor-pointer hover:bg-amber-50/40"} px-2 py-2.5 transition">
+                ${renderRectangleSvg(p)}
+                <p class="text-center text-[11px] font-extrabold mt-1 ${state.rectSplit ? "text-indigo-700" : "text-amber-800"}">
+                  ${state.rectSplit
+                    ? "✨ 長方形平分成 2 組一模一樣的「1 長 ＋ 1 寬」！每一組都是完整周長的一半喔！"
+                    : "👆 點擊長方形或按右上角「✂️ 沿對角拆成 2 組」，把 2 長 2 寬拆開來觀察！"}
+                </p>
+              </div>
+            </div>
+
+            <!-- 步驟 ②：雙策略和差操作（剪去差先求寬 / 補齊差先求長） -->
+            <div class="bg-white rounded-2xl border-2 ${state.adjConfirmed ? "border-emerald-300" : (state.halfConfirmed ? "border-purple-200" : "border-slate-200 opacity-70")} p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-black text-slate-800">
+                  ② 選擇策略，讓「<span class="text-blue-700">寬</span>」和「<span class="text-purple-700">長</span>」變得一樣長
+                </span>
+                <!-- 雙策略切換膠囊 -->
+                <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-xl border border-slate-200">
+                  <button
+                    id="btn-strat-cut"
+                    type="button"
+                    class="tap-target px-2.5 py-1 rounded-lg text-xs font-black transition ${isCut ? "bg-blue-600 text-white shadow-sm" : "text-slate-600 hover:bg-white"}"
+                  >
+                    ✂️ 拿掉差求寬
+                  </button>
+                  <button
+                    id="btn-strat-pad"
+                    type="button"
+                    class="tap-target px-2.5 py-1 rounded-lg text-xs font-black transition ${!isCut ? "bg-emerald-600 text-white shadow-sm" : "text-slate-600 hover:bg-white"}"
+                  >
+                    🧩 補上差求長
+                  </button>
+                </div>
+              </div>
+
+              <!-- 動作按鈕與調整後總量輸入 -->
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-slate-600">
+                  ${isCut
+                    ? `把「長」多出來的 <strong class="text-emerald-700">${p.diff} ${p.unit}</strong> 拿掉：`
+                    : `把「寬」缺少的 <strong class="text-emerald-700">${p.diff} ${p.unit}</strong> 補齊：`}
+                </span>
+                ${!state.adjusted ? `
+                  <button
+                    id="btn-apply-adjust"
+                    type="button"
+                    ${!state.halfConfirmed ? "disabled" : ""}
+                    class="tap-target px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 active:scale-95 text-white font-black text-xs sm:text-sm shadow transition flex items-center gap-1"
+                  >
+                    <span>${isCut ? "✂️" : "🧩"}</span>
+                    <span>${isCut ? `拿掉多出的 ${p.diff} ${p.unit}` : `補上缺少的 ${p.diff} ${p.unit}`}</span>
+                  </button>
+                ` : `
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="snap-anim px-2.5 py-1 rounded-xl bg-emerald-50 border-2 ${isCut ? "border-dashed border-emerald-500" : "border-emerald-500"} text-emerald-800 font-black text-xs tabular-nums">
+                      ${isCut ? `已拿掉：${p.diff} ${p.unit}` : `已補上：${p.diff} ${p.unit}`}
+                    </span>
+                    <button id="adj-sum-box" type="button" class="tap-target px-3 py-1 rounded-xl border-2 font-black text-xs sm:text-sm tabular-nums transition flex items-center gap-1 ${isAdjActive && !state.adjConfirmed ? "bg-amber-100 border-amber-500 text-amber-950 ring-4 ring-amber-200" : (state.adjConfirmed ? "bg-emerald-100 border-emerald-500 text-emerald-900" : "bg-slate-100 hover:bg-slate-200 border-slate-300 text-slate-800")}">
+                      <span>${isCut ? "拿掉後剩兩條寬：" : "補齊後兩條長："}</span>
+                      <span id="adj-sum-num" class="text-base">${state.userAdjSum !== null ? state.userAdjSum : "？"}</span>
+                      <span>${p.unit} ⌨️</span>
+                    </button>
+                  </div>
+                `}
+              </div>
+
+              <!-- 雙列對齊線段區 -->
+              <div id="step2-bars-area" class="flex items-stretch gap-2.5">
+                <div class="flex-1 flex flex-col gap-2">
+                  <!-- 上列：寬（藍） -->
+                  <div class="flex items-center gap-2">
+                    <span class="w-12 text-right text-xs font-black text-blue-800 shrink-0">寬</span>
+                    <div class="flex-1 h-11 rounded-xl bg-slate-100/70 flex items-center overflow-visible">
+                      <div
+                        style="width: ${widthRelPct}%; border-right: ${!isCut && state.adjusted ? "2px solid #94a3b8" : "none"};"
+                        class="h-full bg-blue-600 text-white ${!isCut && state.adjusted ? "rounded-l-xl" : "rounded-xl"} flex items-center justify-center font-black text-xs sm:text-sm tabular-nums shadow-sm shrink-0"
+                      >
+                        ${state.userWidth === p.width ? `${p.width} ${p.unit}` : "寬"}
+                      </div>
+                      ${!isCut ? (
+                        !state.adjusted ? `
+                          <button
+                            id="gap-drop-zone"
+                            type="button"
+                            style="width: ${diffRelPct}%;"
+                            class="touch-none-el h-full rounded-r-xl border-2 border-dashed border-emerald-600 bg-emerald-50/75 hover:bg-emerald-100 text-emerald-800 flex items-center justify-center font-black text-[11px] sm:text-xs tabular-nums transition px-1 cursor-pointer"
+                            title="點此或拖入綠色補塊補齊缺口"
+                          >
+                            <span class="pointer-events-none truncate">補 ${p.diff}？</span>
+                          </button>
+                        ` : `
+                          <div
+                            style="width: ${diffRelPct}%;"
+                            class="snap-anim h-full bg-emerald-500 locked-diff-pattern text-white rounded-r-xl flex items-center justify-center font-black text-[11px] sm:text-xs tabular-nums shadow-sm px-1"
+                          >
+                            補 ${p.diff}
+                          </div>
+                        `
+                      ) : ""}
+                    </div>
+                  </div>
+
+                  <!-- 下列：長（紫） -->
+                  <div class="flex items-center gap-2">
+                    <span class="w-12 text-right text-xs font-black text-purple-800 shrink-0">長</span>
+                    <div class="flex-1 h-11 rounded-xl bg-slate-100/70 flex items-center overflow-hidden">
+                      <div
+                        style="width: ${widthRelPct}%; border-right: ${isCut && state.adjusted ? "none" : "2px solid #94a3b8"};"
+                        class="h-full bg-purple-600 text-white ${isCut && state.adjusted ? "rounded-xl" : "rounded-l-xl"} flex items-center justify-center font-black text-xs sm:text-sm tabular-nums shadow-sm transition-all duration-300"
+                      >
+                        ${state.userWidth === p.width ? `${p.width} ${p.unit}` : "和寬一樣長"}
+                      </div>
+                      <div
+                        style="width: ${diffRelPct}%; opacity: ${isCut && state.adjusted ? "0.22" : "1"}; transform: ${isCut && state.adjusted ? "translateX(6px)" : "translateX(0)"};"
+                        class="h-full ${isCut ? "bg-emerald-500" : "bg-purple-700"} locked-diff-pattern text-white rounded-r-xl flex items-center justify-center font-black text-[11px] sm:text-xs tabular-nums transition-all duration-300 px-1 ${isCut && state.adjusted ? "border-2 border-dashed border-emerald-600" : ""}"
+                      >
+                        ${isCut && state.adjusted ? "已拿掉" : `多 ${p.diff}`}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="pl-14 text-[11px] font-extrabold">
+                    ${state.adjusted
+                      ? `<span class="text-emerald-700">✨ ${isCut ? "拿掉" : "補上"} ${p.diff} ${p.unit} 後，兩條變得一樣長囉！（都是「${primaryLabel}」）</span>`
+                      : (state.halfConfirmed
+                        ? `<span class="text-slate-500">${isCut ? "👆 按右上方按鈕把多出的部分拿掉試試！" : "👆 點虛線框、按按鈕，或拖曳底部綠色補塊進來！"}</span>`
+                        : `<span class="text-slate-400">完成步驟 ①（拆解並填入 1 長 ＋ 1 寬）後解鎖！</span>`)}
+                  </div>
+                </div>
+
+                <!-- 右側半周長對照條 -->
+                <div class="w-20 sm:w-24 shrink-0 rounded-2xl border-2 ${state.adjusted ? "border-amber-400 bg-amber-50" : "border-indigo-300 bg-indigo-50"} flex flex-col items-center justify-center p-1.5 text-center leading-tight">
+                  <span class="text-[10px] font-extrabold ${state.adjusted ? "text-amber-800" : "text-indigo-700"}">
+                    ${state.adjusted ? (isCut ? "拿掉後剩" : "補齊後總長") : "1長＋1寬"}
+                  </span>
+                  <span class="text-sm sm:text-base font-black tabular-nums ${state.adjusted ? "text-amber-950" : "text-indigo-900"} mt-0.5">
+                    ${state.adjusted
+                      ? (state.userAdjSum !== null ? `${state.userAdjSum}${p.unit}` : `？${p.unit}`)
+                      : (state.halfConfirmed ? `${p.half}${p.unit}` : `？${p.unit}`)}
+                  </span>
+                  ${state.adjusted ? `<span class="text-[10px] font-bold text-slate-500 line-through mt-0.5">原${p.half}</span>` : ""}
+                </div>
+              </div>
+            </div>
+
+            <!-- 步驟 ③：平衡平分找出主邊長，再推算出另一邊長 -->
+            <div class="bg-white rounded-2xl border-2 ${state.adjConfirmed ? "border-blue-300" : "border-slate-200 opacity-70"} p-3 sm:p-3.5 shadow-sm flex flex-col gap-2.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs sm:text-sm font-black text-slate-800">
+                  ③ 把「<span class="text-indigo-700">${state.adjConfirmed ? targetAdj + " " + p.unit : "調整後兩條"}</span>」平分成 2 份，再填寫寬與長
+                </span>
+                <button
+                  id="btn-auto-split"
+                  type="button"
+                  ${!state.adjConfirmed ? "disabled" : ""}
+                  class="tap-target px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 disabled:opacity-40 active:scale-95 text-white font-black text-xs sm:text-sm shadow transition flex items-center gap-1"
+                >
+                  <span>⚖️</span><span>一鍵平分成 2 份</span>
+                </button>
+              </div>
+
+              <!-- 可拖曳平衡分割軌道（原地更新，極度順滑） -->
+              <div class="px-2 sm:px-3">
+                <div id="split-track" class="touch-none-el relative w-full h-14 sm:h-16 rounded-xl bg-slate-100 border-2 overflow-visible cursor-pointer select-none shadow-inner" style="border-color:#94a3b8;">
+                  <div class="absolute inset-0 pointer-events-none rounded-[10px] overflow-hidden opacity-35" style="display:grid; grid-template-columns: repeat(10, minmax(0, 1fr));">
+                    ${Array.from({ length: 10 }, (_, i) => `
+                      <div style="border-right: ${i < 9 ? "1px solid #94a3b8" : "none"};" class="h-full"></div>
+                    `).join("")}
+                  </div>
+
+                  <div id="split-left-bar" class="absolute left-0 top-0 bottom-0 bg-blue-600 text-white rounded-l-[10px] flex flex-col items-center justify-center pointer-events-none overflow-hidden px-1">
+                    <span id="split-left-lbl" class="text-[10px] sm:text-xs font-bold opacity-90 truncate">左份</span>
+                    <span id="split-left-val" class="text-sm sm:text-base font-black tabular-nums"></span>
+                  </div>
+
+                  <div id="split-right-bar" class="absolute top-0 bottom-0 bg-purple-600 text-white rounded-r-[10px] flex flex-col items-center justify-center pointer-events-none overflow-hidden px-1" style="border-left: 2px solid #94a3b8;">
+                    <span id="split-right-lbl" class="text-[10px] sm:text-xs font-bold opacity-90 truncate">右份</span>
+                    <span id="split-right-val" class="text-sm sm:text-base font-black tabular-nums"></span>
+                  </div>
+
+                  <div id="split-thumb" class="touch-none-el absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-white border-4 border-slate-800 shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing z-20">
+                    <span class="text-base font-black text-slate-800 pointer-events-none">↔</span>
+                  </div>
+                </div>
+              </div>
+
+              <div id="split-status" class="text-xs font-bold px-2 sm:px-3"></div>
+
+              <!-- 長與寬雙輸入區 -->
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                <button
+                  id="width-val-box"
+                  type="button"
+                  class="tap-target py-2.5 px-3 rounded-2xl border-2 font-black text-sm tabular-nums transition flex items-center justify-center gap-1.5 ${isWidthActive ? "bg-blue-100 border-blue-600 text-blue-900 ring-4 ring-blue-200" : (state.userWidth === p.width ? "bg-blue-50 border-blue-500 text-blue-900" : "bg-slate-100 hover:bg-blue-50 border-slate-300 text-slate-800")}"
+                >
+                  <span>📏 寬：</span>
+                  <span id="width-val-num" class="text-lg">${state.userWidth !== null ? state.userWidth : "？"}</span>
+                  <span class="text-xs">${p.unit} ⌨️</span>
+                </button>
+                <button
+                  id="length-val-box"
+                  type="button"
+                  class="tap-target py-2.5 px-3 rounded-2xl border-2 font-black text-sm tabular-nums transition flex items-center justify-center gap-1.5 ${isLengthActive ? "bg-purple-100 border-purple-600 text-purple-900 ring-4 ring-purple-200" : (state.userLength === p.length ? "bg-purple-50 border-purple-500 text-purple-900" : "bg-slate-100 hover:bg-purple-50 border-slate-300 text-slate-800")}"
+                >
+                  <span>📐 長：</span>
+                  <span id="length-val-num" class="text-lg">${state.userLength !== null ? state.userLength : "？"}</span>
+                  <span class="text-xs">${p.unit} ⌨️</span>
+                </button>
+              </div>
+            </div>
+
+          </div>
+        </div>
+      `;
+
+      bindStageInteractions();
+      updateStageVisuals();
+    }
+
+    function splitRectAction(source = "button") {
+      if (state.rectSplit) return;
+      pushHistorySnapshot();
+      state.rectSplit = true;
+      state.activeField = "half";
+      logEvent("tap", `split_rect_${source}`, `perim_${state.problem.perimeter}`);
+      clearHintsAndFeedback();
+      showBanner(`✂️ 長方形已沿對角拆成 2 組「1 長 ＋ 1 寬」！請點選「1 長 ＋ 1 寬合起來：？ ${state.problem.unit} ⌨️」填入一組是多少！`, "hint");
+      renderStageWorkspace();
+      renderBottomDock();
+      renderStepTable();
+    }
+
+    function applyAdjustAction(source = "button") {
+      if (!state.halfConfirmed) {
+        showBanner("先完成步驟 ①（拆開長方形並確認「1 長 ＋ 1 寬」的數值），就能執行這一步囉！", "hint");
+        glowEl(state.rectSplit ? "half-sum-box" : "btn-split-rect");
+        return;
+      }
+      if (state.adjusted) return;
+      const p = state.problem;
+      const isCut = state.strategy === "cut";
+      pushHistorySnapshot();
+      state.adjusted = true;
+      state.activeField = "adj";
+      logEvent("tap", `adjust_${state.strategy}_${source}`, `diff_${p.diff}`);
+      clearHintsAndFeedback();
+      showBanner(
+        isCut
+          ? `✂️ 已拿掉長多出來的 ${p.diff} ${p.unit}！點選「拿掉後剩兩條寬：？ ${p.unit} ⌨️」填入剩下的數值！`
+          : `🧩 已替寬補上缺少的 ${p.diff} ${p.unit}！點選「補齊後兩條長：？ ${p.unit} ⌨️」填入合起來的數值！`,
+        "hint"
+      );
+      renderStageWorkspace();
+      renderBottomDock();
+      renderSyncCards();
+      renderStepTable();
+    }
+
+    function updateStageVisuals() {
+      const p = state.problem;
+      if (!p) return;
+
+      const isCut = state.strategy === "cut";
+      const targetAdj = getCurrentTargetAdjSum(p, state.strategy);
+      const primaryLabel = isCut ? "寬" : "長";
+
+      const halfNum = document.getElementById("half-sum-num");
+      if (halfNum) halfNum.textContent = state.userHalf !== null ? state.userHalf : "？";
+
+      const adjNum = document.getElementById("adj-sum-num");
+      if (adjNum) adjNum.textContent = state.userAdjSum !== null ? state.userAdjSum : "？";
+
+      const wNum = document.getElementById("width-val-num");
+      if (wNum) wNum.textContent = state.userWidth !== null ? state.userWidth : "？";
+
+      const lNum = document.getElementById("length-val-num");
+      if (lNum) lNum.textContent = state.userLength !== null ? state.userLength : "？";
+
+      const leftBar = document.getElementById("split-left-bar");
+      const rightBar = document.getElementById("split-right-bar");
+      const leftLblEl = document.getElementById("split-left-lbl");
+      const rightLblEl = document.getElementById("split-right-lbl");
+      const leftValEl = document.getElementById("split-left-val");
+      const rightValEl = document.getElementById("split-right-val");
+      const thumb = document.getElementById("split-thumb");
+      const status = document.getElementById("split-status");
+
+      if (!leftBar || !rightBar || !thumb) return;
+
+      if (!state.adjConfirmed) {
+        leftBar.style.width = "50%";
+        rightBar.style.left = "50%";
+        rightBar.style.width = "50%";
+        leftBar.className = "absolute left-0 top-0 bottom-0 bg-slate-300 text-slate-600 rounded-l-[10px] flex flex-col items-center justify-center pointer-events-none overflow-hidden px-1";
+        rightBar.className = "absolute top-0 bottom-0 bg-slate-200 text-slate-600 rounded-r-[10px] flex flex-col items-center justify-center pointer-events-none overflow-hidden px-1";
+        if (leftLblEl) leftLblEl.textContent = "左份";
+        if (rightLblEl) rightLblEl.textContent = "右份";
+        if (leftValEl) leftValEl.textContent = `？${p.unit}`;
+        if (rightValEl) rightValEl.textContent = `？${p.unit}`;
+        thumb.style.left = "50%";
+        thumb.style.opacity = "0.3";
+        thumb.style.cursor = "not-allowed";
+        if (status) {
+          status.textContent = "完成步驟 ① 與 ② 後解鎖平分拉桿";
+          status.className = "text-xs font-bold px-2 sm:px-3 text-slate-500";
+        }
+        return;
+      }
+
+      const leftVal = state.splitLeft;
+      const rightVal = targetAdj - leftVal;
+      const leftPct = (leftVal / targetAdj) * 100;
+      const isBalanced = leftVal === rightVal;
+
+      const barLeftColor = isCut ? (isBalanced ? "bg-blue-600" : "bg-blue-400") : (isBalanced ? "bg-purple-600" : "bg-purple-400");
+      const barRightColor = isCut ? (isBalanced ? "bg-blue-700 locked-diff-pattern" : "bg-blue-500") : (isBalanced ? "bg-purple-700 locked-diff-pattern" : "bg-purple-500");
+
+      leftBar.style.width = `${leftPct}%`;
+      rightBar.style.left = `${leftPct}%`;
+      rightBar.style.width = `${100 - leftPct}%`;
+      leftBar.className = `absolute left-0 top-0 bottom-0 ${barLeftColor} text-white rounded-l-[10px] flex flex-col items-center justify-center pointer-events-none overflow-hidden px-1`;
+      rightBar.className = `absolute top-0 bottom-0 ${barRightColor} text-white rounded-r-[10px] flex flex-col items-center justify-center pointer-events-none overflow-hidden px-1`;
+
+      if (leftLblEl) leftLblEl.textContent = leftPct >= 18 ? `左份（${primaryLabel}）` : "";
+      if (rightLblEl) rightLblEl.textContent = (100 - leftPct) >= 18 ? (isBalanced ? `一樣長（${primaryLabel}）` : "右份") : "";
+      if (leftValEl) leftValEl.textContent = leftPct >= 14 ? `${leftVal} ${p.unit}` : "";
+      if (rightValEl) rightValEl.textContent = (100 - leftPct) >= 14 ? `${rightVal} ${p.unit}` : "";
+
+      thumb.style.left = `${leftPct}%`;
+      thumb.style.opacity = "1";
+      thumb.style.cursor = "grab";
+      thumb.className = `touch-none-el absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-12 h-12 rounded-full bg-white border-4 ${isBalanced ? "border-emerald-600" : "border-slate-800"} shadow-xl flex items-center justify-center cursor-grab active:cursor-grabbing z-20`;
+
+      if (status) {
+        if (isBalanced) {
+          status.textContent = isCut
+            ? `✨ 平分完成！「寬」是 ${leftVal} ${p.unit}！接著再找出「長」（長比寬多 ${p.diff} ${p.unit}）吧！`
+            : `✨ 平分完成！「長」是 ${leftVal} ${p.unit}！接著再找出「寬」（寬比長少 ${p.diff} ${p.unit}）吧！`;
+          status.className = "text-xs font-black px-2 sm:px-3 text-emerald-700";
+        } else if (leftVal < rightVal) {
+          status.textContent = "👉 左份比較短，把圓形手把往右拉一點讓兩邊一樣長！";
+          status.className = "text-xs font-extrabold px-2 sm:px-3 text-amber-700";
+        } else {
+          status.textContent = "👈 左份比較長，把圓形手把往左拉一點讓兩邊一樣長！";
+          status.className = "text-xs font-extrabold px-2 sm:px-3 text-amber-700";
+        }
+      }
+    }
+
+    function bindStageInteractions() {
+      const p = state.problem;
+      const isCut = state.strategy === "cut";
+      const targetAdj = getCurrentTargetAdjSum(p, state.strategy);
+      const targetPrimary = getCurrentTargetPrimaryDim(p, state.strategy);
+
+      // 步驟 ①：拆解與合回長方形
+      const splitBtn = document.getElementById("btn-split-rect");
+      if (splitBtn) splitBtn.addEventListener("click", () => splitRectAction("button"));
+
+      const rectBox = document.getElementById("rect-svg-box");
+      if (rectBox && !state.rectSplit) {
+        rectBox.addEventListener("click", () => splitRectAction("svg_tap"));
+      }
+
+      const remergeBtn = document.getElementById("btn-remerge-rect");
+      if (remergeBtn) {
+        remergeBtn.addEventListener("click", () => {
+          pushHistorySnapshot();
+          state.rectSplit = false;
+          logEvent("tap", "btn_remerge_rect", "collapse");
+          renderStageWorkspace();
+          renderBottomDock();
+        });
+      }
+
+      const halfBox = document.getElementById("half-sum-box");
+      if (halfBox) {
+        halfBox.addEventListener("click", () => {
+          state.activeField = "half";
+          logEvent("tap", "open_keypad_half", "half");
+          renderStageWorkspace();
+          renderBottomDock();
+          openKeypadModal("half");
+        });
+      }
+
+      // 步驟 ②：雙策略切換與剪／補操作
+      const cutBtn = document.getElementById("btn-strat-cut");
+      if (cutBtn) cutBtn.addEventListener("click", () => switchStrategy("cut"));
+
+      const padBtn = document.getElementById("btn-strat-pad");
+      if (padBtn) padBtn.addEventListener("click", () => switchStrategy("pad"));
+
+      const adjBtn = document.getElementById("btn-apply-adjust");
+      if (adjBtn) adjBtn.addEventListener("click", () => applyAdjustAction("button"));
+
+      const gapBtn = document.getElementById("gap-drop-zone");
+      if (gapBtn) gapBtn.addEventListener("click", () => applyAdjustAction("gap_tap"));
+
+      const adjSumBox = document.getElementById("adj-sum-box");
+      if (adjSumBox) {
+        adjSumBox.addEventListener("click", () => {
+          state.activeField = "adj";
+          logEvent("tap", "open_keypad_adj", state.strategy);
+          renderStageWorkspace();
+          renderBottomDock();
+          openKeypadModal("adj");
+        });
+      }
+
+      // 步驟 ③：一鍵平分與長寬鍵盤輸入
+      const autoSplitBtn = document.getElementById("btn-auto-split");
+      if (autoSplitBtn) {
+        autoSplitBtn.addEventListener("click", () => {
+          if (!state.adjConfirmed) return;
+          pushHistorySnapshot();
+          state.splitLeft = targetPrimary;
+          state.splitConfirmed = true;
+          if (isCut) {
+            state.userWidth = p.width;
+            state.activeField = state.userLength === p.length ? "width" : "length";
+          } else {
+            state.userLength = p.length;
+            state.activeField = state.userWidth === p.width ? "length" : "width";
+          }
+          logEvent("tap", "btn_auto_split", `${state.strategy}_${targetPrimary}`);
+          clearHintsAndFeedback();
+          showBanner(
+            isCut
+              ? `⚖️ 平分好囉！先找到「寬 ＝ ${p.width} ${p.unit}」！請點紫色「長：？ ${p.unit} ⌨️」推算出長是多少吧！`
+              : `⚖️ 平分好囉！先找到「長 ＝ ${p.length} ${p.unit}」！請點藍色「寬：？ ${p.unit} ⌨️」推算出寬是多少吧！`,
+            "success"
+          );
+          renderStageWorkspace();
+          renderBottomDock();
+          renderSyncCards();
+          renderStepTable();
+        });
+      }
+
+      const widthBox = document.getElementById("width-val-box");
+      if (widthBox) {
+        widthBox.addEventListener("click", () => {
+          state.activeField = "width";
+          logEvent("tap", "open_keypad_width", "width");
+          renderStageWorkspace();
+          renderBottomDock();
+          openKeypadModal("width");
+        });
+      }
+
+      const lengthBox = document.getElementById("length-val-box");
+      if (lengthBox) {
+        lengthBox.addEventListener("click", () => {
+          state.activeField = "length";
+          logEvent("tap", "open_keypad_length", "length");
+          renderStageWorkspace();
+          renderBottomDock();
+          openKeypadModal("length");
+        });
+      }
+
+      // 步驟 ③：平衡拉桿拖曳（原地更新 DOM，不重建 DOM）
+      const track = document.getElementById("split-track");
+      if (!track) return;
+
+      let activePointer = null;
+      let startPerf = 0;
+
+      const calcSplitFromX = (clientX) => {
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0.05, Math.min(0.95, (clientX - rect.left) / rect.width));
+        const snapped = Math.round((ratio * targetAdj) / p.step) * p.step;
+        return Math.max(p.step, Math.min(targetAdj - p.step, snapped));
+      };
+
+      const applyBalancedResult = (val) => {
+        if (val === targetPrimary) {
+          state.splitConfirmed = true;
+          if (isCut) {
+            state.userWidth = p.width;
+          } else {
+            state.userLength = p.length;
+          }
+        } else {
+          state.splitConfirmed = false;
+        }
+      };
+
+      track.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        clearHintsAndFeedback();
+        if (!state.adjConfirmed) {
+          showBanner("先完成步驟 ① 與 ②（確認調整後兩條一樣長的總和），就能拖拉平分條喔！", "hint");
+          triggerScaffoldHint();
+          return;
+        }
+        pushHistorySnapshot();
+        activePointer = e.pointerId;
+        startPerf = performance.now();
+        state.splitLeft = calcSplitFromX(e.clientX);
+        state.activeField = isCut ? "width" : "length";
+        applyBalancedResult(state.splitLeft);
+        logEvent("drag_start", "split_slider", `left_${state.splitLeft}`, startPerf);
+        renderLiveSyncAndStage();
+        try { track.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      track.addEventListener("pointermove", (e) => {
+        if (activePointer !== e.pointerId) return;
+        e.preventDefault();
+        const nextVal = calcSplitFromX(e.clientX);
+        if (nextVal !== state.splitLeft) {
+          state.splitLeft = nextVal;
+          applyBalancedResult(nextVal);
+          renderLiveSyncAndStage();
+        }
+      });
+
+      const endDrag = (e) => {
+        if (activePointer !== e.pointerId) return;
+        const endPerf = performance.now();
+        recordDragSpan(startPerf, endPerf, "split_slider", `left_${state.splitLeft}_target_${targetPrimary}`);
+        if (state.splitLeft === targetPrimary) {
+          state.activeField = isCut ? (state.userLength === p.length ? "width" : "length") : (state.userWidth === p.width ? "length" : "width");
+          renderStageWorkspace();
+          renderBottomDock();
+        }
+        activePointer = null;
+      };
+
+      track.addEventListener("pointerup", endDrag);
+      track.addEventListener("pointercancel", endDrag);
+    }
+
+    // =========================================================================
+    // 底部教具列與檢核按鈕（補齊策略未貼入時顯示可拖曳綠色補塊）
+    // =========================================================================
+    function renderBottomDock() {
+      const dock = document.getElementById("bottom-dock");
+      const p = state.problem;
+      if (!dock || !p) return;
+
+      const isCut = state.strategy === "cut";
+      const showPatchToy = !isCut && state.halfConfirmed && !state.adjusted;
+
+      const fieldLabels = {
+        half: "1長＋1寬合起來",
+        adj: isCut ? "拿掉後剩兩條寬" : "補齊後兩條長",
+        width: "寬",
+        length: "長"
+      };
+      const fieldColors = {
+        half: "bg-indigo-100 text-indigo-900 border-indigo-300",
+        adj: "bg-amber-100 text-amber-950 border-amber-300",
+        width: "bg-blue-100 text-blue-900 border-blue-300",
+        length: "bg-purple-100 text-purple-900 border-purple-300"
+      };
+
+      dock.innerHTML = `
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          ${showPatchToy ? `
+            <div
+              id="dock-patch-toy"
+              class="touch-none-el tap-target px-3 py-2 rounded-2xl bg-emerald-600 hover:bg-emerald-700 locked-diff-pattern text-white font-black text-xs sm:text-sm shadow cursor-grab active:cursor-grabbing flex items-center gap-1.5 select-none"
+            >
+              <span>🧩</span><span>拖曳補上 ${p.diff} ${p.unit}</span>
+            </div>
+          ` : `
+            <span class="px-2.5 py-1.5 rounded-xl text-xs font-black border ${fieldColors[state.activeField] || fieldColors.half}">
+              目前欄位：${fieldLabels[state.activeField] || "1長＋1寬合起來"}
+            </span>
+          `}
+          <button id="btn-open-keypad" type="button" class="tap-target px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-900 border-2 border-indigo-300 font-extrabold text-xs sm:text-sm flex items-center gap-1">
+            <span>🔢</span><span>開啟數字鍵盤</span>
+          </button>
+        </div>
+        <button id="btn-dock-verify" type="button" class="tap-target px-5 py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-black text-sm sm:text-base shadow-md transition flex items-center gap-1.5 ml-auto">
+          <span>✅</span><span>檢查推論結果</span>
+        </button>
+      `;
+
+      if (showPatchToy) bindDockPatchDrag();
+
+      document.getElementById("btn-open-keypad").addEventListener("click", () => {
+        if (!state.rectSplit) {
+          showBanner("先按「✂️ 沿對角拆成 2 組」拆開長方形，再輸入「1 長 ＋ 1 寬」的數值喔！", "hint");
+          glowEl("btn-split-rect");
+          return;
+        }
+        if (state.halfConfirmed && !state.adjusted) {
+          showBanner(`先執行步驟 ② 的「${isCut ? "拿掉多出的差" : "補上缺少的差"}」，再輸入調整後的兩條總和喔！`, "hint");
+          glowEl("btn-apply-adjust");
+          return;
+        }
+        openKeypadModal(state.activeField || "half");
+      });
+
+      document.getElementById("btn-dock-verify").addEventListener("click", verifyCurrentProblem);
+    }
+
+    // 底部教具列拖曳補塊（支援拖曳放下與輕點補入）
+    function bindDockPatchDrag() {
+      const toy = document.getElementById("dock-patch-toy");
+      const ghost = document.getElementById("drag-ghost-patch");
+      const ghostLabel = document.getElementById("drag-ghost-patch-label");
+      const p = state.problem;
+      if (!toy || !ghost || !p) return;
+
+      let draggingId = null;
+      let startPerf = 0;
+      let startX = 0;
+      let startY = 0;
+      let lastHoverEl = null;
+
+      toy.addEventListener("pointerdown", (e) => {
+        e.preventDefault();
+        clearHintsAndFeedback();
+        draggingId = e.pointerId;
+        startPerf = performance.now();
+        startX = e.clientX;
+        startY = e.clientY;
+        if (ghostLabel) ghostLabel.textContent = `補上 ${p.diff} ${p.unit}`;
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY}px`;
+        ghost.classList.remove("hidden");
+        logEvent("drag_start", "dock_patch_toy", `patch_${p.diff}`, startPerf);
+        try { toy.setPointerCapture(e.pointerId); } catch (_) {}
+      });
+
+      toy.addEventListener("pointermove", (e) => {
+        if (draggingId !== e.pointerId) return;
+        e.preventDefault();
+        ghost.style.left = `${e.clientX}px`;
+        ghost.style.top = `${e.clientY}px`;
+
+        if (lastHoverEl) lastHoverEl.classList.remove("gap-drag-hover");
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const gapEl = target ? target.closest("#gap-drop-zone") : null;
+        if (gapEl) {
+          gapEl.classList.add("gap-drag-hover");
+          lastHoverEl = gapEl;
+        } else {
+          lastHoverEl = null;
+        }
+      });
+
+      const finishDrop = (e) => {
+        if (draggingId !== e.pointerId) return;
+        const endPerf = performance.now();
+        ghost.classList.add("hidden");
+        if (lastHoverEl) {
+          lastHoverEl.classList.remove("gap-drag-hover");
+          lastHoverEl = null;
+        }
+
+        const movedDist = Math.hypot(e.clientX - startX, e.clientY - startY);
+        const target = document.elementFromPoint(e.clientX, e.clientY);
+        const droppedOnBars = target && (target.closest("#gap-drop-zone") || target.closest("#step2-bars-area"));
+
+        if (droppedOnBars) {
+          recordDragSpan(startPerf, endPerf, "dock_patch_toy", `snapped_patch_${p.diff}`);
+          applyAdjustAction("drag_drop");
+        } else if (movedDist < 12) {
+          applyAdjustAction("dock_tap");
+        } else {
+          recordDragSpan(startPerf, endPerf, "dock_patch_toy", "cancelled");
+        }
+
+        draggingId = null;
+      };
+
+      toy.addEventListener("pointerup", finishDrop);
+      toy.addEventListener("pointercancel", finishDrop);
+    }
+
+    // =========================================================================
+    // 答案檢核與高對比討論彈窗
+    // =========================================================================
+    function verifyCurrentProblem() {
+      clearHintsAndFeedback();
+      const p = state.problem;
+      const isCut = state.strategy === "cut";
+      const ok = state.rectSplit && state.halfConfirmed && state.adjusted && state.adjConfirmed &&
+                 state.userWidth === p.width && state.userLength === p.length;
+
+      finalizeAndStoreRecord(
+        ok,
+        `split=${state.rectSplit},half=${state.userHalf},strat=${state.strategy},adj=${state.userAdjSum},w=${state.userWidth},l=${state.userLength}`
+      );
+
+      if (!state.rectSplit) {
+        glowEl("btn-split-rect");
+        glowEl("rect-svg-box");
+        showBanner("先完成步驟 ①：把長方形沿對角拆成 2 組一樣大的「1 長 ＋ 1 寬」喔！", "encourage");
+      } else if (!state.halfConfirmed) {
+        state.activeField = "half";
+        renderStageWorkspace();
+        renderBottomDock();
+        glowEl("half-sum-box");
+        showBanner(`點選「1 長 ＋ 1 寬合起來：？ ${p.unit} ⌨️」，填入完整周長 ${p.perimeter} 平分成兩組後每組是多少喔！`, "encourage");
+      } else if (!state.adjusted) {
+        glowEl("btn-apply-adjust");
+        if (!isCut) {
+          glowEl("gap-drop-zone");
+          glowEl("dock-patch-toy");
+        }
+        showBanner(
+          isCut
+            ? `接著完成步驟 ②：按「✂️ 拿掉多出的 ${p.diff} ${p.unit}」，讓兩條變得一樣長喔！`
+            : `接著完成步驟 ②：替較短的「寬」補上 ${p.diff} ${p.unit}，讓兩條變得一樣長喔！`,
+          "encourage"
+        );
+      } else if (!state.adjConfirmed) {
+        state.activeField = "adj";
+        renderStageWorkspace();
+        renderBottomDock();
+        glowEl("adj-sum-box");
+        showBanner(
+          isCut
+            ? `點選「拿掉後剩兩條寬：？ ${p.unit} ⌨️」，填入從 ${p.half} 拿掉 ${p.diff} 後剩下多少喔！`
+            : `點選「補齊後兩條長：？ ${p.unit} ⌨️」，填入原本 ${p.half} 補上 ${p.diff} 後合起來是多少喔！`,
+          "encourage"
+        );
+      } else if (state.userWidth !== p.width && state.userLength !== p.length) {
+        glowEl("btn-auto-split");
+        glowEl("split-track");
+        showBanner(`在步驟 ③ 拖動平衡手把（或點「⚖️ 一鍵平分成 2 份」），找出「${isCut ? "寬" : "長"}」是多少吧！`, "encourage");
+      } else if (state.userWidth !== p.width) {
+        state.activeField = "width";
+        renderStageWorkspace();
+        renderBottomDock();
+        glowEl("width-val-box");
+        showBanner(`長已經找對囉！別忘了填寫藍色「寬：？ ${p.unit} ⌨️」（寬比長少 ${p.diff} ${p.unit}）！`, "encourage");
+      } else if (state.userLength !== p.length) {
+        state.activeField = "length";
+        renderStageWorkspace();
+        renderBottomDock();
+        glowEl("length-val-box");
+        showBanner(`寬已經找對囉！別忘了填寫紫色「長：？ ${p.unit} ⌨️」（長比寬多 ${p.diff} ${p.unit}）！`, "encourage");
+      } else if (ok) {
+        const stratName = isCut ? "拿掉差額・先求寬" : "補齊差額・先求長";
+        const nextLabel = state.stage === "1"
+          ? (state.trialIndex["1"] < STAGE_1_GUIDED.length - 1 ? "🚀 下一題" : "🚀 進入隨機生活周長")
+          : "🎲 挑戰下一題";
+
+        openSuccessModal({
+          praise: `你先拆解長方形找出「1 長 ＋ 1 寬 ＝ ${p.half} ${p.unit}」，再用「${stratName}」推出長 ${p.length} ${p.unit}、寬 ${p.width} ${p.unit}！`,
+          summaryText: `🔒 長 ${p.length} ${p.unit}・寬 ${p.width} ${p.unit}（差距 ${p.diff} ${p.unit}）`,
+          p,
+          extraNote: `完整周長驗算：兩組「1 長 ${p.length} ${p.unit}與 1 寬 ${p.width} ${p.unit}（每組 ${p.half} ${p.unit}）」合起來剛好是 ${p.perimeter} ${p.unit}`,
+          reflection: "說說看，為什麼解決周長和差問題時要「先把周長拆成一半」？如果你換另一種策略（剪去或補上），算出來的長和寬會一樣嗎？",
+          nextLabel
+        });
+      }
+    }
+
+    function openSuccessModal(cfg) {
+      const p = cfg.p;
+      document.getElementById("modal-praise").textContent = cfg.praise;
+      document.getElementById("modal-summary-text").textContent = cfg.summaryText;
+
+      document.getElementById("modal-rect-top").textContent = `長 ${p.length}`;
+      document.getElementById("modal-rect-bot").textContent = `長 ${p.length}`;
+      document.getElementById("modal-rect-left").textContent = `寬 ${p.width}`;
+      document.getElementById("modal-rect-right").textContent = `寬 ${p.width}`;
+      document.getElementById("modal-rect-center").textContent = `周長 ${p.perimeter} ${p.unit}`;
+
+      const widthPct = (p.width / p.length) * 100;
+      const diffPct = (p.diff / p.length) * 100;
+
+      document.getElementById("modal-bar-width").style.width = `${widthPct}%`;
+      document.getElementById("modal-bar-width").textContent = `${p.width} ${p.unit}`;
+      document.getElementById("modal-bar-len-base").style.width = `${widthPct}%`;
+      document.getElementById("modal-bar-len-base").textContent = `${p.width} ${p.unit}`;
+      document.getElementById("modal-bar-len-diff").style.width = `${diffPct}%`;
+      document.getElementById("modal-bar-len-diff").textContent = `多 ${p.diff}`;
+
+      document.getElementById("modal-extra-note").textContent = cfg.extraNote;
+      document.getElementById("modal-reflection").textContent = cfg.reflection;
+      document.getElementById("btn-modal-next").textContent = cfg.nextLabel;
+      document.getElementById("success-modal").classList.remove("hidden");
+    }
+
+    function goNextTrialOrStage() {
+      document.getElementById("success-modal").classList.add("hidden");
+      if (state.stage === "1") {
+        if (state.trialIndex["1"] < STAGE_1_GUIDED.length - 1) {
+          state.trialIndex["1"] += 1;
+          loadCurrentTrial();
+        } else {
+          switchStage("2");
+        }
+      } else {
+        state.trialIndex[state.stage] += 1;
+        loadCurrentTrial();
+      }
+    }
+
+    // =========================================================================
+    // 觸控數字鍵盤控制（共用：半周長 / 調整後兩段和 / 寬 / 長）
+    // =========================================================================
+    let activeKeypadTarget = "half";
+
+    function openKeypadModal(target) {
+      activeKeypadTarget = target;
+      const p = state.problem;
+      const isCut = state.strategy === "cut";
+      const lbl = document.getElementById("keypad-target-label");
+
+      if (target === "half") {
+        lbl.textContent = `🔢 輸入「1 長 ＋ 1 寬」合起來（${p.unit}）`;
+        state.keypadBuffer = state.userHalf !== null ? String(state.userHalf) : "";
+      } else if (target === "adj") {
+        lbl.textContent = isCut ? `🔢 輸入「拿掉差後兩條寬」` : `🔢 輸入「補齊差後兩條長」`;
+        state.keypadBuffer = state.userAdjSum !== null ? String(state.userAdjSum) : "";
+      } else if (target === "width") {
+        lbl.textContent = `🔢 輸入長方形的「寬」（${p.unit}）`;
+        state.keypadBuffer = state.userWidth !== null ? String(state.userWidth) : "";
+      } else {
+        lbl.textContent = `🔢 輸入長方形的「長」（${p.unit}）`;
+        state.keypadBuffer = state.userLength !== null ? String(state.userLength) : "";
+      }
+
+      document.getElementById("keypad-display").textContent = state.keypadBuffer || "0";
+      document.getElementById("keypad-modal").classList.remove("hidden");
+    }
+
+    function closeKeypadModal() {
+      document.getElementById("keypad-modal").classList.add("hidden");
+    }
+
+    // =========================================================================
+    // 教師隱藏備援面板（手動補傳 / UTF-8 BOM CSV 匯出 / 切換模式 / 清除）
+    // =========================================================================
+    function openTeacherPanel() {
+      const records = loadStoredRecords();
+      const unsynced = records.filter(r => !r.synced).length;
+
+      document.getElementById("tp-student-status").textContent =
+        state.mode === "formal" ? `正式・${state.studentId}` : "👀 訪客模式";
+      document.getElementById("tp-total-records").textContent = records.length;
+      document.getElementById("tp-unsynced-records").textContent = unsynced;
+      document.getElementById("tp-gas-status").textContent = GAS_WEB_APP_URL.trim()
+        ? `🌐 GAS 試算表網址已設定（${navigator.onLine ? "目前連線中" : "目前離線中"}）`
+        : "💾 目前 GAS_WEB_APP_URL 為空：採純本機儲存，可隨時匯出 CSV。";
+
+      document.getElementById("tp-action-msg").classList.add("hidden");
+      document.getElementById("tp-clear-confirm-box").classList.add("hidden");
+      document.getElementById("teacher-panel-modal").classList.remove("hidden");
+    }
+
+    function showTeacherMsg(msg) {
+      const box = document.getElementById("tp-action-msg");
+      box.textContent = msg;
+      box.classList.remove("hidden");
+    }
+
+    function exportRecordsAsCSV() {
+      const records = loadStoredRecords();
+      if (records.length === 0) {
+        showTeacherMsg("目前本機尚無正式研究紀錄可匯出喔！");
+        return;
+      }
+
+      const headers = [
+        "timestamp",
+        "student_id",
+        "unit_mode",
+        "trial_id",
+        "total_rt_ms",
+        "first_action_latency_ms",
+        "drag_count",
+        "avg_drag_ms",
+        "max_pause_ms",
+        "undo_count",
+        "reset_count",
+        "prediction_choice",
+        "is_correct",
+        "event_log_json"
+      ];
+
+      const escapeCsv = (val) => {
+        const str = val === null || val === undefined ? "" : String(val);
+        return `"${str.replace(/"/g, '""')}"`;
+      };
+
+      const lines = [
+        headers.join(","),
+        ...records.map(r => headers.map(h => escapeCsv(r[h])).join(","))
+      ];
+
+      // 加上 UTF-8 BOM (\uFEFF)，確保 Microsoft Excel 開啟繁體中文不亂碼
+      const csvContent = "\uFEFF" + lines.join("\r\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const dateStr = new Date().toISOString().slice(0, 10);
+      a.href = url;
+      a.download = `PerimeterSumDiff_LogRT_${dateStr}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+
+      showTeacherMsg(`✅ 已成功匯出 ${records.length} 筆研究紀錄（含 UTF-8 BOM）！`);
+    }
+
+    // =========================================================================
+    // 全域事件初始化綁定
+    // =========================================================================
+    function initApp() {
+      const loginOverlay = document.getElementById("login-overlay");
+      const studentInput = document.getElementById("input-student-id");
+      const loginError = document.getElementById("login-error-msg");
+      const userBadge = document.getElementById("header-user-badge");
+
+      const enterFormalMode = () => {
+        const code = studentInput.value.trim();
+        if (!code) {
+          loginError.classList.remove("hidden");
+          studentInput.focus();
+          return;
+        }
+        loginError.classList.add("hidden");
+        state.mode = "formal";
+        state.studentId = code;
+        userBadge.textContent = `🪪 學生：${code}`;
+        userBadge.className = "text-[11px] font-extrabold text-blue-700";
+        loginOverlay.classList.add("hidden");
+        loadCurrentTrial();
+      };
+
+      document.getElementById("btn-start-formal").addEventListener("click", enterFormalMode);
+      studentInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") enterFormalMode();
+      });
+
+      document.getElementById("btn-start-guest").addEventListener("click", () => {
+        loginError.classList.add("hidden");
+        state.mode = "guest";
+        state.studentId = "";
+        userBadge.textContent = "👀 訪客模式（不紀錄）";
+        userBadge.className = "text-[11px] font-bold text-slate-500";
+        loginOverlay.classList.add("hidden");
+        loadCurrentTrial();
+      });
+
+      // 階段頁籤切換
+      document.querySelectorAll(".stage-tab").forEach(tab => {
+        tab.addEventListener("click", () => switchStage(tab.dataset.stage));
+      });
+
+      // 頂部功能按鈕
+      document.getElementById("btn-hint").addEventListener("click", triggerScaffoldHint);
+      document.getElementById("btn-undo").addEventListener("click", performUndo);
+      document.getElementById("btn-reset").addEventListener("click", performReset);
+      document.getElementById("btn-close-banner").addEventListener("click", () => {
+        document.getElementById("feedback-banner").classList.add("hidden");
+      });
+
+      // 上下題／換新題
+      document.getElementById("btn-prev-trial").addEventListener("click", () => {
+        if (state.stage !== "1") return;
+        if (state.trialIndex["1"] > 0) {
+          state.trialIndex["1"] -= 1;
+          loadCurrentTrial();
+        }
+      });
+      document.getElementById("btn-next-trial").addEventListener("click", goNextTrialOrStage);
+
+      // 答對彈窗按鈕
+      document.getElementById("btn-modal-back").addEventListener("click", () => {
+        document.getElementById("success-modal").classList.add("hidden");
+      });
+      document.getElementById("btn-modal-next").addEventListener("click", goNextTrialOrStage);
+
+      // 觸控數字鍵盤事件
+      document.getElementById("btn-keypad-close").addEventListener("click", closeKeypadModal);
+      document.querySelectorAll(".kp-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const key = btn.dataset.key;
+          if (key === "clear") {
+            state.keypadBuffer = "";
+          } else if (key === "back") {
+            state.keypadBuffer = state.keypadBuffer.slice(0, -1);
+          } else if (state.keypadBuffer.length < 4) {
+            state.keypadBuffer = state.keypadBuffer === "0" ? key : state.keypadBuffer + key;
+          }
+          document.getElementById("keypad-display").textContent = state.keypadBuffer || "0";
+        });
+      });
+
+      document.getElementById("btn-keypad-confirm").addEventListener("click", () => {
+        pushHistorySnapshot();
+        const num = state.keypadBuffer === "" ? 0 : Number(state.keypadBuffer);
+        const p = state.problem;
+        const isCut = state.strategy === "cut";
+        const targetAdj = getCurrentTargetAdjSum(p, state.strategy);
+        closeKeypadModal();
+
+        if (activeKeypadTarget === "half") {
+          state.userHalf = num;
+          logEvent("tap", "keypad_confirm_half", `val_${num}`);
+          if (num === p.half) {
+            state.halfConfirmed = true;
+            state.activeField = "adj";
+            showBanner(
+              `👍 太棒了！「1 長 ＋ 1 寬 ＝ ${num} ${p.unit}」！接著進入步驟 ②，試著${isCut ? `拿掉多出的 ${p.diff} ${p.unit}` : `補上缺少的 ${p.diff} ${p.unit}`}吧！`,
+              "success"
+            );
+          } else {
+            showBanner(`再想想看：完整周長 ${p.perimeter} ${p.unit} 平分成兩組一樣大的「1 長 ＋ 1 寬」，每一組是多少呢？`, "encourage");
+          }
+          renderAll();
+        } else if (activeKeypadTarget === "adj") {
+          state.userAdjSum = num;
+          logEvent("tap", "keypad_confirm_adj", `${state.strategy}_val_${num}`);
+          if (num === targetAdj) {
+            state.adjConfirmed = true;
+            state.activeField = isCut ? "width" : "length";
+            showBanner(
+              `👍 算得很準！${isCut ? `拿掉差額後兩條寬合計 ${num} ${p.unit}` : `補齊差額後兩條長合計 ${num} ${p.unit}`}！接著在步驟 ③ 平分成 2 份吧！`,
+              "success"
+            );
+          } else {
+            showBanner(
+              isCut
+                ? `原本 1 長 ＋ 1 寬合起來是 ${p.half} ${p.unit}，拿掉多出的 ${p.diff} ${p.unit} 後還剩下多少呢？`
+                : `原本 1 長 ＋ 1 寬合起來是 ${p.half} ${p.unit}，補上缺少的 ${p.diff} ${p.unit} 後合起來是多少呢？`,
+              "encourage"
+            );
+          }
+          renderAll();
+        } else if (activeKeypadTarget === "width") {
+          state.userWidth = num;
+          logEvent("tap", "keypad_confirm_width", `val_${num}`);
+          if (isCut && num === p.width) {
+            state.splitLeft = p.width;
+            state.splitConfirmed = true;
+          }
+          if (num === p.width && state.userLength !== p.length) {
+            state.activeField = "length";
+            showBanner(`✨ 寬是 ${num} ${p.unit} 沒錯！接著點紫色「長」填入長是多少吧（長比寬多 ${p.diff} ${p.unit}）！`, "success");
+          } else if (num === p.width && state.userLength === p.length) {
+            showBanner(`🎉 長和寬都找出來囉！按下綠色「檢查推論結果」看看完整周長驗算吧！`, "success");
+          }
+          renderAll();
+        } else if (activeKeypadTarget === "length") {
+          state.userLength = num;
+          logEvent("tap", "keypad_confirm_length", `val_${num}`);
+          if (!isCut && num === p.length) {
+            state.splitLeft = p.length;
+            state.splitConfirmed = true;
+          }
+          if (num === p.length && state.userWidth !== p.width) {
+            state.activeField = "width";
+            showBanner(`✨ 長是 ${num} ${p.unit} 沒錯！接著點藍色「寬」填入寬是多少吧（寬比長少 ${p.diff} ${p.unit}）！`, "success");
+          } else if (num === p.length && state.userWidth === p.width) {
+            showBanner(`🎉 長和寬都找出來囉！按下綠色「檢查推論結果」看看完整周長驗算吧！`, "success");
+          }
+          renderAll();
+        }
+      });
+
+      // 教師隱藏入口：2.5 秒內連點左上角標題 5 次
+      let secretClicks = [];
+      document.getElementById("teacher-secret-trigger").addEventListener("click", () => {
+        const now = Date.now();
+        secretClicks.push(now);
+        secretClicks = secretClicks.filter(t => now - t <= 2500);
+        if (secretClicks.length >= 5) {
+          secretClicks = [];
+          openTeacherPanel();
+        }
+      });
+
+      // 教師備援面板按鈕
+      document.getElementById("btn-close-teacher-panel").addEventListener("click", () => {
+        document.getElementById("teacher-panel-modal").classList.add("hidden");
+      });
+
+      document.getElementById("btn-tp-sync").addEventListener("click", async () => {
+        if (!GAS_WEB_APP_URL.trim()) {
+          showTeacherMsg("⚠️ 尚未在程式碼最上方填寫 GAS_WEB_APP_URL，目前僅存於本機。");
+          return;
+        }
+        const res = await syncUnsyncedRecords();
+        openTeacherPanel();
+        showTeacherMsg(res.attempted === 0
+          ? "✅ 所有紀錄皆已同步完成！"
+          : `☁️ 已送出 ${res.sent} / ${res.attempted} 筆待同步紀錄至 Google 試算表！`);
+      });
+
+      document.getElementById("btn-tp-export").addEventListener("click", exportRecordsAsCSV);
+
+      document.getElementById("btn-tp-switch-user").addEventListener("click", () => {
+        document.getElementById("teacher-panel-modal").classList.add("hidden");
+        studentInput.value = state.studentId;
+        loginOverlay.classList.remove("hidden");
+      });
+
+      document.getElementById("btn-tp-clear-step1").addEventListener("click", () => {
+        document.getElementById("tp-clear-confirm-box").classList.remove("hidden");
+      });
+      document.getElementById("btn-tp-clear-cancel").addEventListener("click", () => {
+        document.getElementById("tp-clear-confirm-box").classList.add("hidden");
+      });
+      document.getElementById("btn-tp-clear-confirm").addEventListener("click", () => {
+        saveStoredRecords([]);
+        openTeacherPanel();
+        showTeacherMsg("🗑️ 已永久清除本機所有研究紀錄。");
+      });
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+  </script>
+</body>
+</html>
